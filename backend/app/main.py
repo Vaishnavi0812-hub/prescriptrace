@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+import asyncio
 import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -20,6 +21,7 @@ from app.config import get_settings
 from app.db import get_session
 from app.models import Dataset
 from app.services.check_service import DISCLAIMER
+from app.services.live_alerts import hub, run_scheduler
 from app.services.offline_service import get_pack
 from app.services.state import get_state, load_state
 
@@ -30,7 +32,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if state.vocabulary is not None and get_settings().offline_pack_prebuild:
         # The offline pack takes ~10 s to build: do it now, in the background.
         threading.Thread(target=get_pack, args=(state.vocabulary,), daemon=True).start()
+    hub.bind(asyncio.get_running_loop())
+    watcher = asyncio.create_task(run_scheduler())  # live alert watch (no-op when disabled)
     yield
+    watcher.cancel()
 
 
 app = FastAPI(

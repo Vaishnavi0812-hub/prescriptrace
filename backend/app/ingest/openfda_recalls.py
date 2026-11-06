@@ -18,6 +18,7 @@ from app.core.text import norm
 from app.ingest.common import (
     RAW_DIR,
     DatasetInfo,
+    FirstSeen,
     IngestError,
     chunks,
     download,
@@ -109,6 +110,7 @@ def run(session: Session, refresh: bool = False) -> None:
         known = {n: r for n, r in session.execute(select(Ingredient.name_norm, Ingredient.rxcui))}
         text_matcher = TextMatcher(known)
 
+        first_seen = FirstSeen(session, dataset.id)  # before the old rows are deleted
         session.execute(delete(Recall).where(Recall.dataset_id == dataset.id))
         recall_rows: list[dict[str, Any]] = []
         links_by_number: dict[str, list[dict[str, Any]]] = {}
@@ -134,6 +136,7 @@ def run(session: Session, refresh: bool = False) -> None:
                     "lot_info": rec.get("code_info"),
                     "dataset_id": dataset.id,
                     "source_url": record_url(number),
+                    "first_seen_at": first_seen.stamp(number),
                 }
             )
             links_by_number[number] = _links(rec, resolver, text_matcher, basis_counts)

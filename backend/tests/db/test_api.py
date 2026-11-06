@@ -286,3 +286,23 @@ def test_ingredient_profile(ready: TestClient) -> None:
     assert body["absence_note"]
     assert ready.get("/api/v1/ingredients/999999999").status_code == 404
     assert ready.get("/api/v1/ingredients/abc").status_code == 422
+
+
+# ------------------------------------------------------------------ live alert watch
+
+
+def test_live_recent_and_status(ready: TestClient) -> None:
+    body = ready.get("/api/v1/live/recent", params={"region": "IN", "limit": 5}).json()
+    assert 0 < len(body["alerts"]) <= 5
+    first = body["alerts"][0]
+    assert first["region"] == "IN" and first["record_id"] and "ingredients" in first
+    assert {"checking", "last_check_at", "interval_hours"} <= set(body["status"])
+    assert ready.get("/api/v1/live/status").json()["interval_hours"] == 0  # disabled in tests
+
+
+def test_live_stream_starts_with_status(ready: TestClient) -> None:
+    with ready.stream("GET", "/api/v1/live/stream") as response:
+        assert response.headers["content-type"].startswith("text/event-stream")
+        lines = response.iter_lines()
+        assert next(lines) == "event: status"
+        assert next(lines).startswith("data: {")

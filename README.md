@@ -48,6 +48,21 @@ came from.
   headline numbers and the most-flagged medicines, each chart with a table view.
 - **Saved checks** (opt-in, this device only): save a check, reopen it later with today's data,
   delete one or all.
+- **Live alert watch**: the server re-checks CDSCO's official alert database every few hours (or
+  on request) and pushes new alerts instantly to every open app (Server-Sent Events). Each phone
+  matches them against its own medicines and saved checks *on the device*, so the server never
+  learns what anyone takes; optional notifications when an alert names your medicine.
+- **Scan a pack**: the phone camera (or a photo) reads the pack's barcode/QR code (GS1 DataMatrix
+  and Indian QR text formats): batch and expiry are filled in, expired packs are flagged, and the
+  batch is checked against official alerts. Falls back to typing the code. Never claims a pack is
+  genuine.
+- **Pack inspection walkthrough**: the sourced counterfeit checklist as a step-by-step guide with a
+  summary ("1 check did not look right: consider keeping the pack aside...").
+- **Live safety meter**: the Check screen shows the result while medicines are being added.
+- **Voice input**: say a medicine name (Indian English recognition); it only fills the search box,
+  after a one-time privacy notice.
+- **Share with prescriber**: a link and QR code that carry the list inside the link itself (nothing
+  uploaded); patient details only if ticked. Tampered links are rejected.
 
 ## Screenshots (360 px phone width)
 
@@ -59,9 +74,9 @@ came from.
 |---|---|---|---|
 | ![Alert insights: totals, monthly alert chart, most-flagged medicines](docs/screenshots/5-insights.png) | ![Medicine profile: classes, interactions by severity (tap to filter), partner list](docs/screenshots/6-medicine-profile.png) | ![Saved checks kept only on this device](docs/screenshots/7-saved.png) | ![Offline partial check banner listing what was not checked](docs/screenshots/8-results-offline.png) |
 
-| Prescription scan | Hindi (needs review) |
-|---|---|
-| ![Scanned prescription lines with photo crops](docs/screenshots/9-scan-results.png) | ![Hindi interface with machine-translation notice](docs/screenshots/10-hindi.png) |
+| Prescription scan | Hindi (needs review) | Live alert watch | Scan a pack | Share with prescriber |
+|---|---|---|---|---|
+| ![Scanned prescription lines with photo crops](docs/screenshots/9-scan-results.png) | ![Hindi interface with machine-translation notice](docs/screenshots/10-hindi.png) | ![Live alert watch: connection status, your medicines, latest official alerts](docs/screenshots/11-live-alerts.png) | ![Pack scan: code read, expiry checked, batch found in an official alert](docs/screenshots/12-pack-scan.png) | ![Share panel with QR code and link](docs/screenshots/13-share-qr.png) |
 
 ## Architecture
 
@@ -135,10 +150,10 @@ If Docker Desktop says "unable to start", quitting and relaunching it usually fi
 
 | | Command | Latest result |
 |---|---|---|
-| Backend (pytest, real Postgres) | `.\scripts\dev.ps1 test-backend` | 271 passed |
-| Frontend (Vitest + Testing Library) | `.\scripts\dev.ps1 test-frontend` | 58 passed |
+| Backend (pytest, real Postgres) | `.\scripts\dev.ps1 test-backend` | 276 passed |
+| Frontend (Vitest + Testing Library) | `.\scripts\dev.ps1 test-frontend` | 73 passed |
 | Lint / types | `.\scripts\dev.ps1 lint` | ruff, mypy (strict), eslint, tsc clean |
-| Accessibility | `python scripts/a11y_audit.py` (app running; host Playwright) | 21 screens, 0 axe WCAG 2.2 AA problems, no JavaScript errors |
+| Accessibility | `python scripts/a11y_audit.py` (app running; host Playwright) | 27 screens, 0 axe WCAG 2.2 AA problems, no JavaScript errors |
 
 CI (GitHub Actions) runs lint, types and tests on an empty database; data-dependent tests skip
 there and run locally against the loaded data.

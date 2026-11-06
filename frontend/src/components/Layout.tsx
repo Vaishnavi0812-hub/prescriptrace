@@ -4,6 +4,7 @@ import { Link, Outlet } from "react-router-dom";
 
 import { fetchHealth } from "../lib/api";
 import { AppNav } from "./AppNav";
+import { LiveNotifier } from "./LiveNotifier";
 import { LanguageSwitcher, TranslationNotice } from "./LanguageSwitcher";
 import { OfflineStatus } from "./OfflinePanel";
 
@@ -54,6 +55,7 @@ export default function Layout() {
         </div>
         <TranslationNotice />
         <AppNav />
+        <LiveNotifier />
       </header>
       <main className="flex-1">
         <Outlet />

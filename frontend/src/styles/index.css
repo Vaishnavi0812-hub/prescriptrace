@@ -95,3 +95,15 @@
     }
   }
 }
+
+/* A live alert slides in (disabled for people who prefer reduced motion: motion-reduce). */
+@keyframes slidein {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

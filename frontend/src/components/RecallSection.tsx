@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CheckResponse, RecallFlag } from "../lib/api";
 import { EvidenceDetails } from "./FindingCard";
+import { InspectWizard } from "./InspectWizard";
 import { SeverityBadge, severityStripe } from "./Severity";
 
 function FlagCard({ flag }: { flag: RecallFlag }) {
@@ -69,6 +71,7 @@ export function RecallSection({
   recalls: CheckResponse["recalls"];
   notChecked?: boolean; // offline: alert lists were not consulted, so never say "none found"
 }) {
+  const [inspecting, setInspecting] = useState(false);
   const { t } = useTranslation();
   const { flags, ingredient_summaries: summaries, checklist, coverage_notes: coverage } = recalls;
   return (
@@ -164,6 +167,15 @@ export function RecallSection({
           ))}
         </ol>
       </details>
+      {checklist.length > 0 &&
+        (inspecting ? (
+          <InspectWizard items={checklist} onClose={() => setInspecting(false)} />
+        ) : (
+          <button type="button" onClick={() => setInspecting(true)}
+                  className="min-h-12 w-full rounded-xl border-2 border-primary px-4 font-semibold text-primary print:hidden">
+            {t("inspect.start")}
+          </button>
+        ))}
       {coverage.length > 0 && (
         <p className="text-xs text-muted">
           {t("recalls.coverage")}: {coverage.join(" · ")}

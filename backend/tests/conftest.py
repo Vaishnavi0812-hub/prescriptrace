@@ -5,6 +5,7 @@ import os
 os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
 os.environ.setdefault("NORMALISE_EXTERNAL", "false")
 os.environ.setdefault("OFFLINE_PACK_PREBUILD", "false")
+os.environ.setdefault("LIVE_REFRESH_HOURS", "0")  # never contact CDSCO from tests
 
 import pytest
 from sqlalchemy import text

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { searchDrugs, type SearchHit } from "../lib/api";
+import { giveVoiceConsent, useVoice, voiceConsented, voiceSupported } from "../lib/voice";
 import { offlineSearch } from "../lib/offline/search";
 import { isNetworkError, loadKnowledge } from "../lib/offline/store";
 
@@ -37,6 +38,18 @@ export function DrugSearch({
   const [active, setActive] = useState(-1);
   const query = useDebounced(text.trim(), 200);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [askVoice, setAskVoice] = useState(false);
+  const voice = useVoice((heard) => {
+    setText(heard);
+    setOpen(true);
+    setActive(-1);
+    inputRef.current?.focus();
+  });
+  const onMic = () => {
+    if (voice.listening) voice.stop();
+    else if (voiceConsented()) voice.start();
+    else setAskVoice(true);
+  };
   const listId = useId();
   const hintId = useId();
   const labelId = useId();
@@ -132,6 +145,21 @@ export function DrugSearch({
           onKeyDown={onKeyDown}
           className="min-h-14 w-full rounded-xl border-2 border-border-strong bg-surface px-4 text-lg placeholder:text-muted"
         />
+        {voiceSupported() && (
+          <button
+            type="button"
+            onClick={onMic}
+            aria-pressed={voice.listening}
+            aria-label={voice.listening ? t("voice.stop") : t("voice.start")}
+            className={`flex min-h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 ${
+              voice.listening ? "animate-pulse border-sev-contraindicated bg-sev-contraindicated/10 motion-reduce:animate-none" : "border-border-strong bg-surface"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 00-3 3v6a3 3 0 006 0V5a3 3 0 00-3-3zM19 11a7 7 0 01-14 0M12 18v4" />
+            </svg>
+          </button>
+        )}
         {typedHint && (
           <button
             type="button"
@@ -143,6 +171,18 @@ export function DrugSearch({
           </button>
         )}
       </div>
+      {askVoice && (
+        <div role="dialog" aria-label={t("voice.consentTitle")} className="mt-2 space-y-2 rounded-xl border border-sand bg-surface p-3 text-sm">
+          <p>{t("voice.consent")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => { giveVoiceConsent(); setAskVoice(false); voice.start(); }}
+                    className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-white">{t("voice.allow")}</button>
+            <button type="button" onClick={() => setAskVoice(false)} className="min-h-11 rounded-lg border border-border-strong px-4">{t("saved.cancel")}</button>
+          </div>
+        </div>
+      )}
+      {voice.listening && <p className="mt-1 text-sm font-medium" role="status">{t("voice.listening")}</p>}
+      {voice.error && <p className="mt-1 text-sm text-sev-major-ink" role="alert">{t(`voice.error.${voice.error}`)}</p>}
       <p id={hintId} className="mt-1 text-sm text-muted">
         {typedHint ? t("check.addMedicineHint") : t("medicine.searchHint")}
       </p>

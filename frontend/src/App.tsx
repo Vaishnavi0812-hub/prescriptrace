@@ -6,9 +6,12 @@ import { MedicationsProvider } from "./lib/medications";
 import AboutPage from "./routes/AboutPage";
 import CheckPage from "./routes/CheckPage";
 import InsightsPage from "./routes/InsightsPage";
+import LivePage from "./routes/LivePage";
 import MedicinePage from "./routes/MedicinePage";
+import PackPage from "./routes/PackPage";
 import ResultsPage from "./routes/ResultsPage";
 import SavedPage from "./routes/SavedPage";
+import SharePage from "./routes/SharePage";
 import ScanPage from "./routes/ScanPage";
 
 function NotFound() {
@@ -28,6 +31,9 @@ export default function App() {
           <Route path="medicine/:rxcui" element={<MedicinePage />} />
           <Route path="insights" element={<InsightsPage />} />
           <Route path="saved" element={<SavedPage />} />
+          <Route path="live" element={<LivePage />} />
+          <Route path="pack" element={<PackPage />} />
+          <Route path="share" element={<SharePage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>

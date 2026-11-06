@@ -38,7 +38,8 @@
     "batchHelp": "Used only to look for this batch in official recall and quality alerts.",
     "run": "Check safety",
     "waiting_one": "{{count}} medicine still needs confirming",
-    "waiting_other": "{{count}} medicines still need confirming"
+    "waiting_other": "{{count}} medicines still need confirming",
+    "scanPack": "Scan a pack"
   },
   "kind": {
     "india_brand": "Brand (India)",
@@ -270,7 +271,8 @@
     "insights": "Insights",
     "saved": "Saved",
     "savedCount_one": "{{count}} saved check",
-    "savedCount_other": "{{count}} saved checks"
+    "savedCount_other": "{{count}} saved checks",
+    "live": "Live"
   },
   "charts": {
     "showChart": "Show chart",
@@ -411,5 +413,141 @@
     "noAlerts": "No official alerts in our data mention this medicine.",
     "currentAlerts_one": "{{count}} current alert (batch not expired)",
     "currentAlerts_other": "{{count}} current alerts (batches not expired)"
+  },
+  "preview": {
+    "label": "Live preview:",
+    "updating": "Updating…",
+    "unavailable": "not available right now"
+  },
+  "live": {
+    "title": "Live alert watch",
+    "intro": "Official medicine alerts as soon as they are published, checked against your medicines on this device.",
+    "connection": {
+      "connecting": "Connecting to the live feed…",
+      "live": "Live: connected",
+      "offline": "Offline: will reconnect automatically"
+    },
+    "source": "Source",
+    "lastCheck": "Last checked",
+    "never": "not yet",
+    "checkingNow": "Checking the official source now…",
+    "foundNew_one": "{{count}} new alert",
+    "foundNew_other": "{{count}} new alerts",
+    "schedule": "Checks",
+    "every_one": "every hour",
+    "every_other": "every {{count}} hours",
+    "sourceError": "The official alert source could not be reached. The app will try again.",
+    "checkNow": "Check for new alerts now",
+    "rateLimited": "Please wait a little before checking again.",
+    "alreadyRunning": "A check is already running.",
+    "usNote": "Live checks cover India (CDSCO). US recalls update when the data is reloaded.",
+    "watchTitle": "Your medicines",
+    "privacy": "Alerts are compared with your medicines here on this device. Your list is never sent to the server.",
+    "watchEmpty": "Add medicines or save a check to watch them.",
+    "notifyOff": "Notify me on this device when an alert matches",
+    "notifyOn": "Notifications on (tap to turn off)",
+    "matchesTitle_one": "{{count}} alert matches your medicines",
+    "matchesTitle_other": "{{count}} alerts match your medicines",
+    "feedTitle": "Latest official alerts",
+    "all": "All",
+    "feedNote": "Showing alerts for batches that have not expired, newest first. New alerts appear here by themselves.",
+    "new": "New",
+    "details": "Details and source",
+    "matchBrand": "Names your medicine: {{name}}",
+    "matchIngredient": "Same ingredient as your medicine: {{name}} (another product)",
+    "matchConsider": "Consider checking the batch number on your pack against this alert.",
+    "notificationTitle": "Medicine alert",
+    "showMore": "Show more alerts"
+  },
+  "pack": {
+    "title": "Scan a medicine pack",
+    "intro": "Read the batch and expiry from the code on the pack, then check them against official alerts.",
+    "notProof": "Reading a code cannot prove a pack is genuine: codes can be copied. Use the pack checklist too.",
+    "startCamera": "Scan with the camera",
+    "fromPhoto": "Use a photo of the code",
+    "stopCamera": "Stop the camera",
+    "pointCamera": "Point the camera at the barcode or QR code on the pack.",
+    "cameraView": "Camera view",
+    "cameraBlocked": "The camera could not be opened. Allow camera access, or type the code below.",
+    "noCodeInPhoto": "No code was found in that photo. Try a closer, sharper photo.",
+    "cameraPrivacy": "The camera image is read on this phone and is not sent anywhere.",
+    "unsupported": "This browser cannot read codes with the camera. Type the text printed under the code below.",
+    "typeTitle": "Type or paste the code text",
+    "typeLabel": "Text of the code (or the batch and expiry printed on the pack)",
+    "readText": "Read this text",
+    "readTitle": "What the code says",
+    "gtin": "Product code (GTIN)",
+    "nothingRead": "No batch or expiry could be read. Type them below.",
+    "batch": "Batch",
+    "expiry": "Expiry month",
+    "confirmFields": "Check these against the pack and correct them if needed.",
+    "expiryStatus": {
+      "expired": "Expired: this pack's expiry month ({{date}}) has passed.",
+      "soon": "Expires soon: {{date}}.",
+      "ok": "Not expired: expires {{date}}."
+    },
+    "whichMedicine": "Which medicine is this pack?",
+    "searchMedicine": "Look up the medicine",
+    "chosen": "Checking: {{name}}",
+    "checkPack": "Check this pack",
+    "checking": "Checking…",
+    "offline": "Could not check (no connection).",
+    "batchListed": "Batch {{batch}} is listed in an official alert. Consider keeping the pack aside and confirming with the supplier or drug regulator.",
+    "batchNotListed": "Batch {{batch}} is not in the official alerts we hold. This is not proof the pack is genuine.",
+    "noBatch": "No batch number given, so only product-level alerts can be shown.",
+    "addToList": "Add to my medicine list with this batch"
+  },
+  "inspect": {
+    "title": "Inspect the pack, step by step",
+    "start": "Go through the pack checklist step by step",
+    "close": "Close",
+    "progress": "Step {{step}} of {{total}}",
+    "finished": "All steps answered",
+    "answer": {
+      "ok": "Looks right",
+      "wrong": "Something is wrong",
+      "unsure": "Not sure"
+    },
+    "back": "Back one step",
+    "wrong_one": "{{count}} check did not look right.",
+    "wrong_other": "{{count}} checks did not look right.",
+    "unsure_one": "{{count}} check was not clear.",
+    "unsure_other": "{{count}} checks were not clear.",
+    "allOk": "Everything you checked looked right.",
+    "considerWrong": "Consider keeping the pack aside and confirming with the supplier or the drug regulator before it is dispensed.",
+    "notProof": "This does not prove the pack is genuine, but nothing you checked looked wrong.",
+    "again": "Start the checklist again"
+  },
+  "share": {
+    "button": "Share with prescriber",
+    "title": "Share this medicine list",
+    "privacy": "The list is inside the link and the QR code itself. Nothing is uploaded or stored. Anyone who gets the link can see the medicine names.",
+    "includeContext": "Include the patient details (age group, pregnancy, kidney, liver)",
+    "qrAlt": "QR code with a link to this medicine list",
+    "qrHelp": "Scan with another phone's camera to open this list.",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "send": "Send…",
+    "linkLabel": "Link to this medicine list",
+    "invalidTitle": "This link could not be opened",
+    "invalid": "The shared link is damaged or incomplete. Ask for it to be sent again.",
+    "openTitle": "A medicine list was shared with you",
+    "openPrivacy": "This list came inside the link. It was not stored anywhere.",
+    "withDetails": "Patient details included: {{list}}",
+    "replaces_one": "Opening it replaces the {{count}} medicine in your current list.",
+    "replaces_other": "Opening it replaces the {{count}} medicines in your current list.",
+    "open": "Open and check these medicines"
+  },
+  "voice": {
+    "start": "Say a medicine name",
+    "stop": "Stop listening",
+    "listening": "Listening… say one medicine name.",
+    "consentTitle": "Use voice input",
+    "consent": "Your browser turns speech into text, usually using an online speech service (for example Google or Apple), so the sound of your voice may leave this phone. Only the medicine name you say is used, and it is only put into the search box.",
+    "allow": "Use voice",
+    "error": {
+      "blocked": "Microphone access was blocked. Allow it in the browser settings.",
+      "failed": "Could not hear a medicine name. Try again or type it."
+    }
   }
 }

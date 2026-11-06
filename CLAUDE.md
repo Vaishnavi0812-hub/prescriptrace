@@ -22,6 +22,9 @@ pregnancy, renal/hepatic) → one prioritised, plain-language safety summary wit
 - [x] Stage 10: evaluation harness (`evaluation/`, ADR-020), final README, screenshots
 - [x] Interactive features (ADR-022): severity overview, interaction map, compare-without,
   medicine profiles (`/ingredients/{rxcui}`), alert insights (`/insights/alerts`), opt-in saved checks.
+- [x] Live features (ADR-023): live alert watch (SSE `/live/stream`, scheduled CDSCO re-check,
+  on-device matching, notifications), pack scanning (GS1/QR parser), inspection walkthrough,
+  live safety meter, voice input, share link + QR (own encoder, verified with OpenCV).
 - Done 2026-10-11 by the assistant (not a pharmacist): metoclopramide flag rejected, brand table
   cross-checked (+ brand-family guard), MED-RT/ATC terms checked, CDSCO database found (ADR-021).
   Still worth a pharmacist's look: the brand table and the flag decision.

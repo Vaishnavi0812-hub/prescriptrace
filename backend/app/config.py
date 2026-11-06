@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     rate_limit_ocr: str = "10/minute"
     rate_limit_offline_pack: str = "6/minute"
     offline_pack_prebuild: bool = True  # build the offline pack in the background at startup
+    # Live alert watch: re-check the CDSCO alert database every N hours (0 = off).
+    live_refresh_hours: float = 6.0
+    live_refresh_initial_delay: float = 120.0  # seconds after start-up
+    rate_limit_live_refresh: str = "3/hour"
     ocr_max_bytes: int = 8 * 1024 * 1024
 
     openfda_api_key: str = ""

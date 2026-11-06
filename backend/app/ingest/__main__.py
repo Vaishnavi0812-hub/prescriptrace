@@ -31,7 +31,7 @@ REPORT_DIR = Path(__file__).resolve().parents[2] / "data" / "reports"
 # Dependency order. Every source except `classes` may add ingredients (via RxNav gap-fill), so
 # `classes` runs last: otherwise ingredients such as aceclofenac would have no drug classes and
 # the duplicate-therapy/cumulative rules would silently miss them.
-SOURCES: dict[str, Callable[..., None]] = {
+SOURCES: dict[str, Callable[..., object]] = {
     "rxnorm": rxnorm.run,
     "synonyms": synonyms.run,
     "india_brands": india_brands.run,

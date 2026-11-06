@@ -37,6 +37,7 @@ from app.ingest.common import (
     CACHE_DIR,
     RAW_DIR,
     DatasetInfo,
+    FirstSeen,
     cached_json,
     chunks,
     download,
@@ -339,7 +340,8 @@ def online_record_id(tab: str, month: date, rec: dict[str, str], seen: dict[str,
     return f"online:{tab}:{month:%Y-%m}:{digest}{suffix}"
 
 
-def run(session: Session, refresh: bool = False) -> None:
+def run(session: Session, refresh: bool = False) -> list[str]:
+    """Load all CDSCO alerts; returns the record ids not seen before (for the live feed)."""
     listing = RAW_DIR / "cdsco" / "nsq_listing.html"
     download(LIST_URL, listing, refresh=True)  # small; always refresh the index
     months = online_months(refresh)
@@ -357,6 +359,7 @@ def run(session: Session, refresh: bool = False) -> None:
     this_month = datetime.now(UTC).date().replace(day=1)
 
     with ingest_run(session, dataset) as stats:
+        first_seen = FirstSeen(session, dataset.id)  # before the old rows are deleted
         session.execute(delete(Recall).where(Recall.dataset_id == dataset.id))
         report: list[list[Any]] = []
         recalls: list[dict[str, Any]] = []
@@ -378,7 +381,8 @@ def run(session: Session, refresh: bool = False) -> None:
                 rid = online_record_id(m.tab, m.month, rec, seen)
                 generic, brand = split_product(rec["product"], normaliser)
                 recalls.append(
-                    _online_row(dataset.id, kind, m.month, rec, rid) | {"expires_on": expiry}
+                    _online_row(dataset.id, kind, m.month, rec, rid)
+                    | {"expires_on": expiry, "first_seen_at": first_seen.stamp(rid)}
                 )
                 links.extend((rid, link) for link in _links(normaliser, generic, brand))
                 online_kept += expiry is None or expiry >= this_month
@@ -399,7 +403,8 @@ def run(session: Session, refresh: bool = False) -> None:
                 rid = f"{f.doc_id}:{rec['sno']}"
                 generic, brand = split_product(rec["product"], normaliser)
                 recalls.append(
-                    _recall_row(dataset.id, f, rec, rid, pdf_url) | {"expires_on": expiry}
+                    _recall_row(dataset.id, f, rec, rid, pdf_url)
+                    | {"expires_on": expiry, "first_seen_at": first_seen.stamp(rid)}
                 )
                 links.extend((rid, link) for link in _links(normaliser, generic, brand))
                 kept += expiry is None or expiry >= this_month
@@ -429,6 +434,8 @@ def run(session: Session, refresh: bool = False) -> None:
         newest = max((m.month for m in months), default=None)
         dataset.version = f"alerts to {newest:%b %Y}" if newest else None
         _write_report(report)
+        stats.note(f"new alerts since the last run: {len(first_seen.new_ids)}")
+    return first_seen.new_ids
 
 
 def _pdf_url(f: AlertFile, refresh: bool) -> str | None:

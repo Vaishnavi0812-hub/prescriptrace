@@ -80,7 +80,7 @@ function Profile({ rxcui }: { rxcui: string }) {
                                                          ingredient_names: [name], ref: `ingredient:${rx}`, source: "profile" });
   const inList = (rx: string) => meds.some((m) => m.picked?.ingredients.includes(rx));
   const addAndGo = (...hits: SearchHit[]) => {
-    hits.filter((h) => !inList(h.ingredients[0]!)).forEach(addPicked);
+    hits.filter((h) => !inList(h.ingredients[0]!)).forEach((h) => addPicked(h));
     navigate("/");
   };
 

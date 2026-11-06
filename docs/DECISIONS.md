@@ -302,3 +302,26 @@ implemented and finalised in Stage 10.
 - **Consequences:** Browser audit covers 21 screens (axe WCAG 2.2 AA, 44 px targets, no overflow,
   no JavaScript errors): 0 problems. The interaction map gets crowded past ~8 medicines; the list
   view stays readable at any size.
+
+## ADR-023 Live features: alert watch, pack scanning, sharing
+- **Live alert watch:** a background task re-runs the CDSCO ingest every `LIVE_REFRESH_HOURS`
+  (default 6; first run 2 minutes after start; also on request, rate-limited 3/hour). A record's
+  `first_seen_at` is carried across re-ingests (`FirstSeen`), so "new" means newly published since
+  we last looked; a first-ever load marks nothing new. New alerts are pushed over Server-Sent Events
+  (`/api/v1/live/stream`; gzip skips event streams; keep-alive every 20 s; works through the
+  single-address proxy). The browser matches alerts to its own medicines and saved checks: brand
+  name in the alert = "names your medicine"; same ingredient = "another product". The server is
+  never told what anyone takes. Notifications are opt-in. US recalls are not refreshed live (the
+  openFDA bulk file is large); the page says so.
+- **Pack scanning:** the browser's BarcodeDetector (camera or photo) or typed text; a pure parser
+  reads GS1 element strings ((01) GTIN, (17) expiry, (10) batch, (11), (21)) and the text/URL
+  formats of Indian QR codes, never inventing a field. Expiry is judged by month; the batch is
+  checked with the normal `/check` call. Copy everywhere: a readable code is not proof a pack is
+  genuine.
+- **Sharing:** the list is base64url JSON in the URL fragment (never sent to a server), patient
+  details only if ticked, strictly validated on open. QR codes come from a small built-in encoder
+  (byte mode, level M, automatic version and mask), checked by decoding its output with OpenCV.
+- **Voice input:** Web Speech API in en-IN (medicine names are written in Latin script), after a
+  one-time notice that the browser may send audio to its speech service; text only fills the box.
+- **Consequences:** Browser audit: 27 screens, 0 problems. Camera scanning depends on browser
+  support (Chrome on Android, Safari 17+); elsewhere the typed path is shown.

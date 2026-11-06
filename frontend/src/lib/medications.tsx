@@ -81,7 +81,7 @@ export const fromCandidate = (c: Candidate | SearchHit): Picked => ({
 });
 
 interface MedicationsApi extends Store {
-  addPicked: (hit: SearchHit) => void;
+  addPicked: (hit: SearchHit, batch?: string) => void;
   addTyped: (text: string) => void;
   addCandidate: (text: string, candidate: Candidate) => void;
   choose: (id: string, candidate: Candidate) => void;
@@ -133,7 +133,7 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
   const api = useMemo<MedicationsApi>(
     () => ({
       ...store,
-      addPicked: (hit) =>
+      addPicked: (hit, batch) =>
         setStore((s) => ({
           ...s,
           meds: [
@@ -145,7 +145,7 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
               picked: fromCandidate(hit),
               candidates: [],
               strength: "",
-              batch: "",
+              batch: batch ?? "",
             },
           ],
         })),

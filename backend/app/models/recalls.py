@@ -1,8 +1,8 @@
 """Regulator recall / alert records and their links to our vocabulary."""
 
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -28,6 +28,9 @@ class Recall(Base):
     # First day of the batch's expiry month, when the source gives one. Expired batches are kept
     # for alert history (trend charts) but never matched against a user's medicine.
     expires_on: Mapped[date | None] = mapped_column(Date, index=True)
+    # When our ingestion first saw this record (kept across re-ingests). Null for records that
+    # were already present when tracking started, so only genuinely new alerts count as "new".
+    first_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     dataset_id: Mapped[int] = mapped_column(ForeignKey("dataset.id"))
     source_url: Mapped[str | None] = mapped_column(Text)
 

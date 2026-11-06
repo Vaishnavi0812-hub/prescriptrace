@@ -260,3 +260,36 @@ def upsert_rows(
         updates = {c.name: stmt.excluded[c.name] for c in table.columns if c.name not in key}
         session.execute(stmt.on_conflict_do_update(index_elements=list(key), set_=updates))
     return len(rows)
+
+
+# ---------------------------------------------------------------- "first seen" for live alerts
+
+
+class FirstSeen:
+    """Keeps each recall record's first-seen time across delete-and-reload ingests.
+
+    Records already present keep their value; records not present before get `now`. On the very
+    first load of a dataset (nothing stored yet) every record gets None, so a fresh install does
+    not announce thousands of old alerts as new.
+    """
+
+    def __init__(self, session: Session, dataset_id: int) -> None:
+        from app.models import Recall  # local import: models import this module's siblings
+
+        rows = session.execute(
+            select(Recall.source_record_id, Recall.first_seen_at).where(
+                Recall.dataset_id == dataset_id
+            )
+        ).tuples()
+        self.previous: dict[str, datetime | None] = dict(rows.all())
+        self.baseline = not self.previous
+        self.now = datetime.now(UTC)
+        self.new_ids: list[str] = []
+
+    def stamp(self, record_id: str) -> datetime | None:
+        if self.baseline:
+            return None
+        if record_id in self.previous:
+            return self.previous[record_id]
+        self.new_ids.append(record_id)
+        return self.now

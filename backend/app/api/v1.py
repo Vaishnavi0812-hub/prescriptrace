@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import gzip
-from typing import Annotated, Literal
+from dataclasses import asdict
+from typing import Annotated, Any, Literal
 
 from fastapi import (
     APIRouter,
@@ -16,6 +18,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -30,6 +33,7 @@ from app.models import Dataset, IngestRun
 from app.repo.insights import alert_insights, ingredient_profile
 from app.schemas import api
 from app.services.check_service import ABSENCE_NOTE, DISCLAIMER, SelectionError, run_check
+from app.services.live_alerts import hub, load_alerts
 from app.services.ocr_service import OcrUnavailableError, get_engine
 from app.services.offline_service import get_pack
 from app.services.state import get_state
@@ -178,6 +182,53 @@ def offline_pack(request: Request) -> Response:
         headers["Content-Encoding"] = "gzip"
         return Response(pack.gzipped, media_type="application/json", headers=headers)
     return Response(gzip.decompress(pack.gzipped), media_type="application/json", headers=headers)
+
+
+_background: set[asyncio.Task[Any]] = set()  # keep references so tasks are not collected
+
+
+@router.get("/live/stream", tags=["live"], response_class=StreamingResponse)
+async def live_stream() -> StreamingResponse:
+    """Server-Sent Events: `status` (when the official source was last checked) and `alert` (a
+    new official alert, as soon as a check finds it). Keep-alive comments every 20 s."""
+    return StreamingResponse(
+        hub.stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.get("/live/status", tags=["live"])
+def live_status() -> dict[str, Any]:
+    return {**asdict(hub.status), "listeners": hub.listeners}
+
+
+@router.get("/live/recent", tags=["live"])
+@limiter.limit(lambda: settings.rate_limit_search)
+def live_recent(
+    request: Request,
+    session: SessionDep,
+    region: Annotated[Literal["IN", "US"] | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 40,
+) -> dict[str, Any]:
+    """Current (unexpired) alerts, newest first, with the ingredients and brands they name, so
+    the app can match them against the user's medicines on the device."""
+    return {
+        "alerts": load_alerts(session, region=region, limit=limit),
+        "status": asdict(hub.status),
+    }
+
+
+@router.post("/live/refresh", tags=["live"], status_code=202)
+@limiter.limit(lambda: settings.rate_limit_live_refresh)
+async def live_refresh(request: Request) -> dict[str, Any]:
+    """Ask for a check of the official source now. Results arrive on the live stream."""
+    if hub.status.checking:
+        return {"started": False, "reason": "A check is already running."}
+    task = asyncio.create_task(asyncio.to_thread(hub.refresh))
+    _background.add(task)
+    task.add_done_callback(_background.discard)
+    return {"started": True}
 
 
 INSIGHTS_CAVEAT = (

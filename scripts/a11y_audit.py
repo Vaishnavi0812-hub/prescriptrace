@@ -150,6 +150,36 @@ def main() -> int:
         page.wait_for_load_state("networkidle")
         audit(page, "insights-us-all", results, args.screenshots)
 
+        # Live alert watch, pack scanning (typed code path), sharing.
+        page.goto(f"{BASE}/live")
+        page.get_by_text("Live: connected").wait_for(timeout=20000)
+        page.get_by_role("heading", name="Latest official alerts").wait_for()
+        audit(page, "live", results, args.screenshots)
+
+        page.goto(f"{BASE}/pack")
+        page.get_by_role("heading", name="Scan a medicine pack").wait_for()
+        if not page.get_by_label(re.compile("Text of the code")).is_visible():
+            page.get_by_text("Type or paste the code text").click()
+        page.get_by_label(re.compile("Text of the code")).fill("(01)08901234567890(17)270430(10)K18230707")
+        page.get_by_role("button", name="Read this text").click()
+        page.get_by_role("combobox", name="Look up the medicine").fill("telma")
+        page.get_by_role("listbox").get_by_role("option", name=re.compile("Telma 40")).first.click()
+        page.get_by_role("button", name="Check this pack").click()
+        page.get_by_text(re.compile("Batch K18230707")).first.wait_for(timeout=20000)
+        audit(page, "pack-checked", results, args.screenshots)
+        page.get_by_role("button", name="Go through the pack checklist step by step").click()
+        page.get_by_role("button", name="Looks right").click()
+        audit(page, "pack-inspect", results, args.screenshots)
+
+        page.goto(f"{BASE}/results")
+        page.get_by_role("button", name="Share with prescriber").click()
+        page.get_by_role("img", name=re.compile("QR code")).wait_for()
+        audit(page, "results-share", results, args.screenshots)
+        link = page.locator('[aria-label="Link to this medicine list"]').inner_text()
+        page.goto(link)
+        page.get_by_role("heading", name="A medicine list was shared with you").wait_for()
+        audit(page, "share-open", results, args.screenshots)
+
         page.goto(f"{BASE}/medicine/11289")
         page.get_by_role("heading", level=2, name="warfarin").wait_for(timeout=15000)
         audit(page, "medicine-profile", results, args.screenshots)

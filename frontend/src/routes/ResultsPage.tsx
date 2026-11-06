@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -7,13 +6,14 @@ import { InteractionMap } from "../components/charts/InteractionMap";
 import { SeverityOverview } from "../components/charts/SeverityOverview";
 import { FindingCard, type Detail } from "../components/FindingCard";
 import { RecallSection } from "../components/RecallSection";
+import { SharePanel } from "../components/SharePanel";
 import { Icon } from "../components/Severity";
 import { Skeleton } from "../components/Skeleton";
-import { ApiError, runCheck, type CheckRequestItem, type CheckResponse, type Finding } from "../lib/api";
+import { ApiError, type CheckResponse, type Finding } from "../lib/api";
 import { useMedications } from "../lib/medications";
-import { runOfflineCheck } from "../lib/offline/check";
-import { isNetworkError, loadKnowledge, useOfflineInfo } from "../lib/offline/store";
+import { useOfflineInfo } from "../lib/offline/store";
 import { findSame, saveCheck, useSavedChecks } from "../lib/saved";
+import { checkItems, useCheck } from "../lib/useCheck";
 
 const DETAIL_KEY = "prescriptrace.detail"; // a per-device display preference, not patient data
 
@@ -165,43 +165,12 @@ export default function ResultsPage() {
   const offlineInfo = useOfflineInfo();
 
   const [excluded, setExcluded] = useState<string[]>([]); // "compare without" (exploration only)
-  const allItems: CheckRequestItem[] = meds
-    .filter((m) => m.picked)
-    .map((m) => ({
-      id: m.id,
-      text: m.text,
-      selection: { ref: m.picked!.ref, label: m.picked!.label, ingredients: m.picked!.ingredients },
-      ...(m.batch.trim() ? { batch: m.batch.trim() } : {}),
-    }));
+  const allItems = checkItems(meds);
   const items = allItems.filter((i) => !excluded.includes(i.id));
   const comparing = excluded.length > 0;
-
-  const check = (list: CheckRequestItem[]) => async ({ signal }: { signal: AbortSignal }) => {
-    try {
-      return await runCheck(list, context, signal);
-    } catch (e) {
-      // No connection: fall back to the offline pack, if one is saved (a partial check).
-      const kb = isNetworkError(e) ? await loadKnowledge() : null;
-      if (kb) return runOfflineCheck(list, context, kb);
-      throw e;
-    }
-  };
-  const { data, error, isPending, refetch, isFetching } = useQuery({
-    queryKey: ["check", items, context],
-    queryFn: check(items),
-    enabled: ready,
-    retry: 1,
-    // Run even when the browser reports no network: the offline pack can answer.
-    networkMode: "always",
-    placeholderData: keepPreviousData, // comparing: keep the page while the new result loads
-  });
+  const { data, error, isPending, refetch, isFetching } = useCheck(items, context, ready);
   // The full list's result (already cached) for the before/after numbers while comparing.
-  const { data: full } = useQuery({
-    queryKey: ["check", allItems, context],
-    queryFn: check(allItems),
-    enabled: ready && comparing,
-    networkMode: "always",
-  });
+  const { data: full } = useCheck(allItems, context, ready && comparing);
 
   if (!ready) {
     return (
@@ -315,6 +284,7 @@ export default function ResultsPage() {
             {t("print.button")}
           </button>
           {!comparing && <SaveButton data={data} />}
+          {!comparing && !data.offline && <SharePanel />}
         </div>
       </header>
 

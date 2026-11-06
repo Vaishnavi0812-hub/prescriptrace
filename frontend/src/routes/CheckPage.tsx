@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import { DrugSearch } from "../components/DrugSearch";
+import { LivePreview } from "../components/LivePreview";
 import { MedicineCard } from "../components/MedicineCard";
 import { PatientContextForm } from "../components/PatientContextForm";
 import { useMedications } from "../lib/medications";
@@ -17,12 +18,20 @@ export default function CheckPage() {
     <section className="space-y-5 py-4">
       <DrugSearch onPick={addPicked} onType={addTyped} />
 
-      <Link
-        to="/scan"
-        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-primary px-4 font-semibold text-primary hover:bg-primary/5"
-      >
-        {t("check.scan")}
-      </Link>
+      <div className="grid grid-cols-2 gap-2">
+        <Link
+          to="/scan"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-primary px-3 text-center font-semibold text-primary hover:bg-primary/5"
+        >
+          {t("check.scan")}
+        </Link>
+        <Link
+          to="/pack"
+          className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-primary px-3 text-center font-semibold text-primary hover:bg-primary/5"
+        >
+          {t("check.scanPack")}
+        </Link>
+      </div>
 
       {meds.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border-strong p-6 text-center text-muted">
@@ -47,11 +56,12 @@ export default function CheckPage() {
       <PatientContextForm />
 
       <div className="sticky bottom-0 -mx-4 border-t border-sand bg-cream/95 px-4 py-3 backdrop-blur">
+        <LivePreview />
         <button
           type="button"
           disabled={!ready}
           onClick={() => navigate("/results")}
-          className="min-h-14 w-full rounded-xl bg-primary px-4 text-lg font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+          className="mt-2 min-h-14 w-full rounded-xl bg-primary px-4 text-lg font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
         >
           {t("check.run")}
         </button>

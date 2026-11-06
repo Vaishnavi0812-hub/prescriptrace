@@ -25,6 +25,9 @@ class Recall(Base):
     report_date: Mapped[date | None] = mapped_column(Date, index=True)
     product_description: Mapped[str | None] = mapped_column(Text)
     lot_info: Mapped[str | None] = mapped_column(Text)
+    # First day of the batch's expiry month, when the source gives one. Expired batches are kept
+    # for alert history (trend charts) but never matched against a user's medicine.
+    expires_on: Mapped[date | None] = mapped_column(Date, index=True)
     dataset_id: Mapped[int] = mapped_column(ForeignKey("dataset.id"))
     source_url: Mapped[str | None] = mapped_column(Text)
 

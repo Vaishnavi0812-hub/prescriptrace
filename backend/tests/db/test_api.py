@@ -259,3 +259,30 @@ def test_offline_pack_is_sourced_and_cacheable(ready: TestClient) -> None:
         "/api/v1/offline-pack", headers={"If-None-Match": response.headers["etag"]}
     )
     assert not_modified.status_code == 304
+
+
+# ------------------------------------------------------------------ insights & profiles
+
+
+def test_alert_insights_monthly_series(ready: TestClient) -> None:
+    body = ready.get("/api/v1/insights/alerts", params={"region": "IN", "months": 12}).json()
+    assert len(body["months"]) == 12  # every month present, zeros included
+    assert body["total"] == sum(m["total"] for m in body["months"])
+    assert set(body["by_class"]) <= {"NSQ", "Spurious"}
+    assert body["top_ingredients"] and body["caveat"]
+    assert all(s["code"] == "cdsco_alerts" for s in body["sources"])
+    us = ready.get("/api/v1/insights/alerts", params={"region": "US", "months": 0}).json()
+    assert len(us["months"]) > 100 and any(k.startswith("Class") for k in us["by_class"])
+    assert ready.get("/api/v1/insights/alerts", params={"region": "XX"}).status_code == 422
+
+
+def test_ingredient_profile(ready: TestClient) -> None:
+    body = ready.get("/api/v1/ingredients/11289").json()  # warfarin
+    assert body["name"] == "warfarin"
+    assert body["interaction_counts"]["major"] >= 50
+    assert all(p["severity"] in ("contraindicated", "major") for p in body["serious_partners"])
+    assert "aspirin" in {p["name"] for p in body["serious_partners"]}
+    assert body["rule_groups"]  # counted in the anticoagulant / bleeding rules
+    assert body["absence_note"]
+    assert ready.get("/api/v1/ingredients/999999999").status_code == 404
+    assert ready.get("/api/v1/ingredients/abc").status_code == 422

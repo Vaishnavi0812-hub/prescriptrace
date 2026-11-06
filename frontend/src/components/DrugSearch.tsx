@@ -23,9 +23,13 @@ function useDebounced<T>(value: T, ms: number): T {
 export function DrugSearch({
   onPick,
   onType,
+  label,
+  typedHint = true,
 }: {
   onPick: (hit: SearchHit) => void;
   onType: (text: string) => void;
+  label?: string; // defaults to "Add medicine"
+  typedHint?: boolean; // false: look-up only (no "Add" button; Enter picks the first suggestion)
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -88,7 +92,8 @@ export function DrugSearch({
       e.preventDefault();
       const hit = active >= 0 ? hits[active] : undefined;
       if (hit) pick(hit);
-      else submitTyped();
+      else if (!typedHint && hits[0]) pick(hits[0]);
+      else if (typedHint) submitTyped();
     } else if (e.key === "Escape") {
       setOpen(false);
       setActive(-1);
@@ -98,7 +103,7 @@ export function DrugSearch({
   return (
     <div className="relative">
       <label id={labelId} htmlFor={`${listId}-input`} className="mb-2 block text-lg font-semibold">
-        {t("check.addMedicine")}
+        {label ?? t("check.addMedicine")}
       </label>
       <div className="flex gap-2">
         <input
@@ -127,17 +132,19 @@ export function DrugSearch({
           onKeyDown={onKeyDown}
           className="min-h-14 w-full rounded-xl border-2 border-border-strong bg-surface px-4 text-lg placeholder:text-muted"
         />
-        <button
-          type="button"
-          onClick={submitTyped}
-          disabled={text.trim().length < 2}
-          className="min-h-14 shrink-0 rounded-xl bg-primary px-4 font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
-        >
-          {t("check.add")}
-        </button>
+        {typedHint && (
+          <button
+            type="button"
+            onClick={submitTyped}
+            disabled={text.trim().length < 2}
+            className="min-h-14 shrink-0 rounded-xl bg-primary px-4 font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+          >
+            {t("check.add")}
+          </button>
+        )}
       </div>
       <p id={hintId} className="mt-1 text-sm text-muted">
-        {t("check.addMedicineHint")}
+        {typedHint ? t("check.addMedicineHint") : t("medicine.searchHint")}
       </p>
 
       {showList && (

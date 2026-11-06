@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import type { Evidence, Finding } from "../lib/api";
+import { findingAnchor } from "./charts/SeverityOverview";
 import { SeverityBadge, severityStripe } from "./Severity";
 import { WithTerms } from "./Term";
 
@@ -11,7 +12,9 @@ export function FindingCard({ finding, detail }: { finding: Finding; detail: Det
   const text = detail === "simple" ? finding.simple : finding.professional;
   return (
     <li
-      className={`rounded-xl border border-sand border-l-8 bg-surface p-4 ${severityStripe(finding.severity)}`}
+      id={findingAnchor(finding.id)}
+      tabIndex={-1}
+      className={`scroll-mt-4 rounded-xl border border-sand border-l-8 bg-surface p-4 ${severityStripe(finding.severity)}`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <SeverityBadge level={finding.severity} />

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
+from datetime import UTC, datetime
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -30,7 +31,12 @@ def load_recalls(
 
     datasets = {d.id: d for d in session.scalars(select(Dataset))}
     records = []
-    for rec in session.scalars(select(Recall).where(Recall.id.in_(recall_ids))):
+    this_month = datetime.now(UTC).date().replace(day=1)
+    current = select(Recall).where(
+        Recall.id.in_(recall_ids),
+        or_(Recall.expires_on.is_(None), Recall.expires_on >= this_month),  # expired: history only
+    )
+    for rec in session.scalars(current):
         rec_links = links.get(rec.id, [])
         records.append(
             RecallRecord(

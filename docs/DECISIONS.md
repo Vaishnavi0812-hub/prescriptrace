@@ -282,3 +282,23 @@ implemented and finalised in Stage 10.
   links point to the public database page.
 - **Consequences:** 2,496 current alerts instead of 439, up to Aug 2026. Matching is still by
   product-name text and batch; State lab submissions can arrive late, so recent months grow.
+
+## ADR-022 Interactive views: overview, interaction map, compare, profiles, insights, saved checks
+- **Context:** Users asked for a more interactive app with visualisations that stay easy to use
+  on cheap phones.
+- **Decision:** Hand-written SVG/HTML charts (no chart library: small bundle, no slow install)
+  following the dataviz method: one y-axis, thin marks with 4px rounded data ends and 2px
+  surface gaps, hairline warm grid, a legend for 2+ series, hover/tap/arrow-key readouts, and a
+  table view for every chart. Colours were run through the palette validator: India series
+  #2A8C6B / #C4553A and a single-hue US ramp pass all checks; severity keeps its status tokens and
+  always carries an icon and text label (the map also encodes severity by line width and dash).
+  New endpoints: `/insights/alerts` (monthly counts, most-flagged ingredients, with a caveat that
+  counts are reports, not quality rates) and `/ingredients/{rxcui}` (classes, interactions by most
+  severe level per partner, rule groups, contexts, alert history). Counting lives in the pure
+  `app/core/insights.py`. CDSCO expired batches are now kept (`recall.expires_on`) for the
+  history; matching still ignores them. "Compare without a medicine" re-runs the check on a
+  subset and states it is not advice to stop or change anything. Saved checks are opt-in,
+  localStorage only, medicine names and optional patient details only.
+- **Consequences:** Browser audit covers 21 screens (axe WCAG 2.2 AA, 44 px targets, no overflow,
+  no JavaScript errors): 0 problems. The interaction map gets crowded past ~8 medicines; the list
+  view stays readable at any size.

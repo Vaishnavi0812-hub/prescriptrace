@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Outlet } from "react-router-dom";
 
 import { fetchHealth } from "../lib/api";
+import { AppNav } from "./AppNav";
 import { LanguageSwitcher, TranslationNotice } from "./LanguageSwitcher";
 import { OfflineStatus } from "./OfflinePanel";
 
@@ -52,6 +53,7 @@ export default function Layout() {
           <LanguageSwitcher />
         </div>
         <TranslationNotice />
+        <AppNav />
       </header>
       <main className="flex-1">
         <Outlet />

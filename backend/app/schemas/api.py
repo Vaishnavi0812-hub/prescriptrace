@@ -301,3 +301,72 @@ class ScanResponse(Model):
     warnings: list[str]
     skew_degrees: float
     millis: int
+
+
+# ------------------------------------------------------------------ insights
+
+
+class MonthCount(Model):
+    month: date
+    total: int
+    by_class: dict[str, int]
+
+
+class TopIngredient(Model):
+    rxcui: str
+    name: str
+    alerts: int
+
+
+class AlertInsightsResponse(Model):
+    region: Literal["IN", "US"]
+    start: date
+    end: date
+    total: int
+    by_class: dict[str, int]
+    months: list[MonthCount]
+    top_ingredients: list[TopIngredient]
+    linked_share: float
+    sources: list[DatasetVersion]
+    caveat: str
+
+
+# ------------------------------------------------------------------ medicine profile
+
+
+class ProfilePartner(Model):
+    rxcui: str
+    name: str
+    severity: Literal["contraindicated", "major", "moderate", "minor", "unknown"]
+    datasets: list[str]
+
+
+class ProfileAlert(Model):
+    region: str
+    classification: str | None
+    product_description: str
+    lot_info: str | None
+    reason: str | None
+    report_date: date | None
+    dataset: str
+    record_id: str
+    url: str | None
+
+
+class IngredientProfileResponse(Model):
+    rxcui: str
+    name: str
+    other_names: list[str]
+    india_brands: list[str]
+    us_brands: list[str]
+    us_brand_total: int
+    classes: list[dict[str, str]]
+    rule_groups: list[str]
+    interaction_counts: dict[str, int]
+    serious_partners: list[ProfilePartner]  # contraindicated + major
+    moderate_partners: list[ProfilePartner]
+    context_contraindications: list[str]
+    alerts_by_year: dict[str, dict[int, int]]
+    recent_alerts: list[ProfileAlert]
+    sources: list[DatasetVersion]
+    absence_note: str

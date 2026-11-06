@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +40,9 @@ SMALL_TARGETS_JS = """() => [...document.querySelectorAll('button, a, input, sel
 def audit(
     page: Page, name: str, results: dict[str, list[str]], shots: Path | None, touch: bool = True
 ) -> None:
+    # Audit the settled page: content that is reloading is deliberately faded (aria-busy).
+    page.wait_for_function("!document.querySelector('[aria-busy=\"true\"]')", timeout=20000)
+    page.wait_for_timeout(400)  # let the fade-back transition finish
     page.add_script_tag(path=str(AXE))
     report = page.evaluate(
         "async (tags) => await axe.run(document, {runOnly: {type: 'tag', values: tags}})", TAGS
@@ -74,6 +78,18 @@ def main() -> int:
         browser = p.chromium.launch()
         context = browser.new_context(viewport={"width": 360, "height": 780}, device_scale_factor=2)
         page = context.new_page()
+        # JavaScript errors in the page count as problems too. Failed requests while the
+        # browser is deliberately offline are expected and ignored.
+        js_errors: list[str] = []
+        page.on("pageerror", lambda e: js_errors.append(f"page error: {e}"))
+        page.on(
+            "console",
+            lambda m: m.type == "error"
+            and "net::ERR_INTERNET_DISCONNECTED" not in m.text
+            and "Failed to load resource" not in m.text
+            and js_errors.append(f"console: {m.text}"),
+        )
+        results["javascript"] = js_errors
         page.goto(BASE)
         box = page.get_by_role("combobox", name="Add medicine")
         box.wait_for()
@@ -105,6 +121,40 @@ def main() -> int:
         page.emulate_media(media="print")
         audit(page, "results-print", results, args.screenshots, touch=False)
         page.emulate_media(media="screen")
+
+        # Interactive results: map selection, compare-without, opt-in save.
+        page.goto(f"{BASE}/results")
+        page.get_by_role("heading", name="Interaction map").wait_for(timeout=15000)
+        map_section = page.locator("section", has=page.get_by_role("heading", name="Interaction map"))
+        map_section.get_by_role("button", name=re.compile(r"^\d+\s*warfarin$")).click()
+        audit(page, "results-map-selected", results, args.screenshots)
+        page.get_by_text("Compare: results without a medicine").click()
+        page.get_by_role("button", name="Ecosprin 75", exact=True).click()
+        page.get_by_text("Showing results without: Ecosprin 75").wait_for(timeout=15000)
+        audit(page, "results-compare", results, args.screenshots)
+        page.get_by_role("button", name="Show results for all medicines again").click()
+        page.get_by_role("button", name="Save on this device").click()
+        page.get_by_role("link", name="Saved on this device").click()
+        page.get_by_role("heading", name="Saved checks").wait_for()
+        audit(page, "saved", results, args.screenshots)
+
+        page.goto(f"{BASE}/insights")
+        page.get_by_text("Alerts in this period").wait_for(timeout=15000)
+        audit(page, "insights", results, args.screenshots)
+        page.get_by_role("button", name="Show as table").click()
+        audit(page, "insights-table", results, args.screenshots)
+        page.get_by_role("button", name="Show chart").click()
+        page.get_by_role("radio", name="USA (FDA)").click()
+        page.get_by_role("radio", name="All").click()
+        page.get_by_text("USA: drug recalls per month").wait_for(timeout=15000)
+        page.wait_for_load_state("networkidle")
+        audit(page, "insights-us-all", results, args.screenshots)
+
+        page.goto(f"{BASE}/medicine/11289")
+        page.get_by_role("heading", level=2, name="warfarin").wait_for(timeout=15000)
+        audit(page, "medicine-profile", results, args.screenshots)
+        page.get_by_role("button", name=re.compile(r"^Major\s*\d+$")).click()
+        audit(page, "medicine-filtered", results, args.screenshots)
 
         page.goto(f"{BASE}/about")
         page.get_by_text("DDInter").first.wait_for(timeout=10000)
@@ -150,6 +200,8 @@ def main() -> int:
         audit(page, "not-found", results, args.screenshots)
         browser.close()
 
+    for problem in results["javascript"]:
+        print("javascript:", problem)
     total = sum(len(v) for v in results.values())
     print(json.dumps({"screens": len(results), "problems": total}))
     return 1 if total else 0

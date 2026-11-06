@@ -267,3 +267,63 @@ export const scanPrescription = (image: Blob, signal?: AbortSignal): Promise<Sca
   form.append("file", image, image instanceof File ? image.name : "prescription.jpg");
   return request("/api/v1/ocr", { method: "POST", body: form, signal });
 };
+
+// ---------------------------------------------------------------- insights & medicine profiles
+
+export interface AlertInsights {
+  region: "IN" | "US";
+  start: string;
+  end: string;
+  total: number;
+  by_class: Record<string, number>;
+  months: { month: string; total: number; by_class: Record<string, number> }[];
+  top_ingredients: { rxcui: string; name: string; alerts: number }[];
+  linked_share: number;
+  sources: { code: string; name: string; version: string | null; licence: string }[];
+  caveat: string;
+}
+
+export const fetchInsights = (
+  region: "IN" | "US",
+  months: number,
+  signal?: AbortSignal,
+): Promise<AlertInsights> => request(`/api/v1/insights/alerts?region=${region}&months=${months}`, { signal });
+
+export interface ProfilePartner {
+  rxcui: string;
+  name: string;
+  severity: Severity;
+  datasets: string[];
+}
+
+export interface IngredientProfile {
+  rxcui: string;
+  name: string;
+  other_names: string[];
+  india_brands: string[];
+  us_brands: string[];
+  us_brand_total: number;
+  classes: { source: string; name: string }[];
+  rule_groups: string[];
+  interaction_counts: Partial<Record<Severity, number>>;
+  serious_partners: ProfilePartner[];
+  moderate_partners: ProfilePartner[];
+  context_contraindications: string[];
+  alerts_by_year: Record<string, Record<string, number>>;
+  recent_alerts: {
+    region: string;
+    classification: string | null;
+    product_description: string;
+    lot_info: string | null;
+    reason: string | null;
+    report_date: string | null;
+    dataset: string;
+    record_id: string;
+    url: string | null;
+  }[];
+  sources: { code: string; name: string; version: string | null; licence: string }[];
+  absence_note: string;
+}
+
+export const fetchProfile = (rxcui: string, signal?: AbortSignal): Promise<IngredientProfile> =>
+  request(`/api/v1/ingredients/${encodeURIComponent(rxcui)}`, { signal });

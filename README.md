@@ -35,16 +35,33 @@ came from.
   as needing review).
 - **Privacy**: no patient names or IDs are asked for; the medicine list lives only in the
   browser tab; photos are processed in memory and never stored.
+- **See it at a glance**: a severity overview (tap a level to jump to it) and an interactive
+  **interaction map** of the medicine list (tap a medicine or a line to see its warnings; list
+  view for screen readers).
+- **Compare without a medicine**: see how the results change if one medicine were not in the
+  list, with before/after counts, worded as preparation for a talk with the prescriber, never as
+  advice to stop anything.
+- **Medicine profiles**: look up any medicine: its classes, Indian brands, known interactions by
+  severity (tap a bar to filter, search the partners, "check together"), patient-context
+  contraindications and its alert history per year.
+- **Alert insights**: India (CDSCO, 2019 on) and US (FDA) alerts per month with filters,
+  headline numbers and the most-flagged medicines, each chart with a table view.
+- **Saved checks** (opt-in, this device only): save a check, reopen it later with today's data,
+  delete one or all.
 
 ## Screenshots (360 px phone width)
 
-| Medicine list | Results | Offline result | Prescription scan |
+| Medicine list | Results | Interaction map | Compare without a medicine |
 |---|---|---|---|
-| ![Medicine list with a name to confirm, a batch number and patient context](docs/screenshots/1-medicine-list.png) | ![Results: headline, needs-attention card with sources, recall alert for a listed batch](docs/screenshots/3-results.png) | ![Offline partial check banner listing what was not checked](docs/screenshots/4-results-offline.png) | ![Scanned prescription lines with photo crops](docs/screenshots/5-scan-results.png) |
+| ![Medicine list with a name to confirm, a batch number and patient context](docs/screenshots/1-medicine-list.png) | ![Results: headline, severity overview and warning cards with sources](docs/screenshots/2-results.png) | ![Interaction map: medicines as circles, warnings as lines, details of the tapped medicine](docs/screenshots/3-interaction-map.png) | ![Results without one medicine, with before/after counts and a not-advice note](docs/screenshots/4-compare.png) |
 
-| Autocomplete | About and offline set-up | Hindi (needs review) | Print view |
+| Alert insights | Medicine profile | Saved checks | Offline result |
 |---|---|---|---|
-| ![Typo-tolerant autocomplete](docs/screenshots/2-autocomplete.png) | ![Data sources with licences and offline data panel](docs/screenshots/6-about-offline.png) | ![Hindi interface with machine-translation notice](docs/screenshots/7-hindi.png) | ![Print layout with all sections expanded](docs/screenshots/8-print-view.png) |
+| ![Alert insights: totals, monthly alert chart, most-flagged medicines](docs/screenshots/5-insights.png) | ![Medicine profile: classes, interactions by severity (tap to filter), partner list](docs/screenshots/6-medicine-profile.png) | ![Saved checks kept only on this device](docs/screenshots/7-saved.png) | ![Offline partial check banner listing what was not checked](docs/screenshots/8-results-offline.png) |
+
+| Prescription scan | Hindi (needs review) |
+|---|---|
+| ![Scanned prescription lines with photo crops](docs/screenshots/9-scan-results.png) | ![Hindi interface with machine-translation notice](docs/screenshots/10-hindi.png) |
 
 ## Architecture
 
@@ -118,10 +135,10 @@ If Docker Desktop says "unable to start", quitting and relaunching it usually fi
 
 | | Command | Latest result |
 |---|---|---|
-| Backend (pytest, real Postgres) | `.\scripts\dev.ps1 test-backend` | 265 passed |
-| Frontend (Vitest + Testing Library) | `.\scripts\dev.ps1 test-frontend` | 52 passed |
+| Backend (pytest, real Postgres) | `.\scripts\dev.ps1 test-backend` | 271 passed |
+| Frontend (Vitest + Testing Library) | `.\scripts\dev.ps1 test-frontend` | 58 passed |
 | Lint / types | `.\scripts\dev.ps1 lint` | ruff, mypy (strict), eslint, tsc clean |
-| Accessibility | `python scripts/a11y_audit.py` (app running; host Playwright) | 13 screens, 0 axe WCAG 2.2 AA problems |
+| Accessibility | `python scripts/a11y_audit.py` (app running; host Playwright) | 21 screens, 0 axe WCAG 2.2 AA problems, no JavaScript errors |
 
 CI (GitHub Actions) runs lint, types and tests on an empty database; data-dependent tests skip
 there and run locally against the loaded data.

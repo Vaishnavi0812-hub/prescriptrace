@@ -64,8 +64,9 @@ INFO = DatasetInfo(
     region="IN",
     limitations="From CDSCO's public NSQ/spurious alert database (cdscoonline.gov.in; NSQ from "
     "Jan 2019, spurious from Jun 2025) plus older spurious-drug PDF lists (strictly validated; "
-    "failed files skipped, see backend/data/reports/cdsco_files.csv). Only unexpired batches are "
-    "kept. Products are matched by name text; State lab reports may lag.",
+    "failed files skipped, see backend/data/reports/cdsco_files.csv). Expired batches are kept "
+    "for the alert history but never matched. Products are matched by name text; State lab "
+    "reports may lag.",
 )
 ONLINE = "https://cdscoonline.gov.in/CDSCO"
 ONLINE_VIEW = f"{ONLINE}/viewPublicNSQDrug"
@@ -369,19 +370,18 @@ def run(session: Session, refresh: bool = False) -> None:
                 rec = online_record(m.tab, row)
                 expiry = parse_expiry(rec["expiry"])
                 # A missing batch (e.g. an unlabelled spurious product) still gives a
-                # product-level alert; it just cannot be matched by batch number.
-                if (
-                    not rec["product"]
-                    or (expiry is not None and expiry < this_month)
-                    or re.search(r"(?i)\(vet\.?\)|veterinary", rec["product"])
-                ):
+                # product-level alert; it just cannot be matched by batch number. Expired
+                # batches are kept for the alert history but never matched (expires_on).
+                if not rec["product"] or re.search(r"(?i)\(vet\.?\)|veterinary", rec["product"]):
                     stats.rows_rejected += 1
                     continue
                 rid = online_record_id(m.tab, m.month, rec, seen)
                 generic, brand = split_product(rec["product"], normaliser)
-                recalls.append(_online_row(dataset.id, kind, m.month, rec, rid))
+                recalls.append(
+                    _online_row(dataset.id, kind, m.month, rec, rid) | {"expires_on": expiry}
+                )
                 links.extend((rid, link) for link in _links(normaliser, generic, brand))
-                online_kept += 1
+                online_kept += expiry is None or expiry >= this_month
         for f in files:
             pdf_url = _pdf_url(f, refresh)
             if pdf_url is None:
@@ -393,17 +393,16 @@ def run(session: Session, refresh: bool = False) -> None:
             for rec in records:
                 stats.rows_in += 1
                 expiry = parse_expiry(rec.get("expiry", ""))
-                if expiry is not None and expiry < this_month:
-                    stats.rows_rejected += 1
-                    continue
                 if re.search(r"(?i)\(vet\.?\)|veterinary", rec["product"]):
                     stats.rows_rejected += 1
                     continue
                 rid = f"{f.doc_id}:{rec['sno']}"
                 generic, brand = split_product(rec["product"], normaliser)
-                recalls.append(_recall_row(dataset.id, f, rec, rid, pdf_url))
+                recalls.append(
+                    _recall_row(dataset.id, f, rec, rid, pdf_url) | {"expires_on": expiry}
+                )
                 links.extend((rid, link) for link in _links(normaliser, generic, brand))
-                kept += 1
+                kept += expiry is None or expiry >= this_month
             status = "rejected" if problem else "loaded"
             detail = problem or f"{len(records)} records, {kept} unexpired"
             report.append([f.released, f.kind, f.title, pdf_url, status, detail])
@@ -422,8 +421,9 @@ def run(session: Session, refresh: bool = False) -> None:
             f"online database: {len(months)} months, {online_rows} records, "
             f"{online_kept} unexpired kept; spurious PDFs for months before {spurious_from}: "
             f"{len(files)} "
-            f"listed, {loaded} loaded, {len(files) - loaded} rejected; unexpired records total: "
-            f"{len(recalls)}; records linked to an ingredient: {linked}; brand-only links: "
+            f"listed, {loaded} loaded, {len(files) - loaded} rejected; records stored (incl. "
+            f"expired, kept for history): {len(recalls)}; records linked to an ingredient: "
+            f"{linked}; brand-only links: "
             f"{sum(1 for _, link in links if not link['ingredient_rxcui'])}"
         )
         newest = max((m.month for m in months), default=None)

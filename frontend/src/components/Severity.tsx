@@ -62,7 +62,7 @@ export function SeverityBadge({ level }: { level: Level }) {
   );
 }
 
-type IconName = "stop" | "warning" | "alert" | "info" | "question" | "check";
+export type IconName = "stop" | "warning" | "alert" | "info" | "question" | "check";
 
 export function Icon({ name, className = "h-4 w-4" }: { name: IconName; className?: string }) {
   const paths: Record<IconName, string> = {

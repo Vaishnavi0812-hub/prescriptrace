@@ -3,19 +3,31 @@
 from __future__ import annotations
 
 import gzip
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.limiter import limiter
 from app.config import get_settings
+from app.core.insights import Partner
 from app.core.normalise import Normaliser
 from app.core.ocr import ImageError, scan
 from app.core.ocr.vision_llm import VisionUnavailableError
 from app.db import get_session
 from app.models import Dataset, IngestRun
+from app.repo.insights import alert_insights, ingredient_profile
 from app.schemas import api
 from app.services.check_service import ABSENCE_NOTE, DISCLAIMER, SelectionError, run_check
 from app.services.ocr_service import OcrUnavailableError, get_engine
@@ -166,6 +178,89 @@ def offline_pack(request: Request) -> Response:
         headers["Content-Encoding"] = "gzip"
         return Response(pack.gzipped, media_type="application/json", headers=headers)
     return Response(gzip.decompress(pack.gzipped), media_type="application/json", headers=headers)
+
+
+INSIGHTS_CAVEAT = (
+    "These are counts of official alert reports, not quality rates. Medicines that are used and "
+    "tested more often appear more often. An alert concerns specific batches, not every pack."
+)
+
+
+@router.get("/insights/alerts", response_model=api.AlertInsightsResponse, tags=["insights"])
+@limiter.limit(lambda: settings.rate_limit_search)
+def alert_insights_view(
+    request: Request,
+    session: SessionDep,
+    region: Annotated[Literal["IN", "US"], Query()] = "IN",
+    months: Annotated[int, Query(ge=0, le=240, description="0 = all months")] = 12,
+) -> api.AlertInsightsResponse:
+    """Alerts per month and the most-flagged ingredients, for India (CDSCO) or the US (FDA)."""
+    data = alert_insights(session, region, months)
+    if data is None:
+        raise HTTPException(503, "Alert data is not loaded yet. Run the data ingestion first.")
+    versions = {v.code: v for v in _dataset_versions(session)}
+    return api.AlertInsightsResponse(
+        region=region,
+        start=data.start,
+        end=data.end,
+        total=data.total,
+        by_class=data.by_class,
+        months=[
+            api.MonthCount(month=p.month, total=p.total, by_class=p.by_class) for p in data.series
+        ],
+        top_ingredients=[
+            api.TopIngredient(rxcui=rx, name=name, alerts=n) for rx, name, n in data.top_ingredients
+        ],
+        linked_share=data.linked_share,
+        sources=[versions[c] for c in data.dataset_codes if c in versions],
+        caveat=INSIGHTS_CAVEAT,
+    )
+
+
+@router.get("/ingredients/{rxcui}", response_model=api.IngredientProfileResponse, tags=["drugs"])
+@limiter.limit(lambda: settings.rate_limit_search)
+def ingredient_profile_view(
+    request: Request,
+    session: SessionDep,
+    rxcui: Annotated[str, Path(pattern=r"^\d{1,16}$")],
+) -> api.IngredientProfileResponse:
+    """One ingredient: names, brands, classes, known interactions by severity, alert history."""
+    p = ingredient_profile(session, rxcui)
+    if p is None:
+        raise HTTPException(404, "Unknown ingredient.")
+
+    def partner(x: Partner) -> api.ProfilePartner:
+        return api.ProfilePartner(
+            rxcui=x.rxcui,
+            name=x.name,
+            severity=x.severity,
+            datasets=list(x.datasets),
+        )
+
+    partners = p.interactions.partners
+    used = {ds for x in partners for ds in x.datasets} | {a["dataset"] for a in p.recent_alerts}
+    used |= {"cdsco_alerts", "openfda_enforcement"} if p.alerts_by_year else set()
+    versions = [v for v in _dataset_versions(session) if v.code in used]
+    return api.IngredientProfileResponse(
+        rxcui=p.rxcui,
+        name=p.name,
+        other_names=p.other_names,
+        india_brands=p.india_brands,
+        us_brands=p.us_brands,
+        us_brand_total=p.us_brand_total,
+        classes=[{"source": s, "name": n} for s, n in p.classes],
+        rule_groups=p.rule_groups,
+        interaction_counts=p.interactions.counts,
+        serious_partners=[
+            partner(x) for x in partners if x.severity in ("contraindicated", "major")
+        ],
+        moderate_partners=[partner(x) for x in partners if x.severity == "moderate"],
+        context_contraindications=p.context_contraindications,
+        alerts_by_year=p.alerts_by_year,
+        recent_alerts=[api.ProfileAlert(**a) for a in p.recent_alerts],
+        sources=versions,
+        absence_note=ABSENCE_NOTE,
+    )
 
 
 @router.get("/datasets", response_model=api.DatasetsResponse, tags=["meta"])

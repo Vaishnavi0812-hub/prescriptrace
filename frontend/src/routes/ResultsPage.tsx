@@ -1,8 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { InteractionMap } from "../components/charts/InteractionMap";
+import { SeverityOverview } from "../components/charts/SeverityOverview";
 import { FindingCard, type Detail } from "../components/FindingCard";
 import { RecallSection } from "../components/RecallSection";
 import { Icon } from "../components/Severity";
@@ -11,6 +13,7 @@ import { ApiError, runCheck, type CheckRequestItem, type CheckResponse, type Fin
 import { useMedications } from "../lib/medications";
 import { runOfflineCheck } from "../lib/offline/check";
 import { isNetworkError, loadKnowledge, useOfflineInfo } from "../lib/offline/store";
+import { findSame, saveCheck, useSavedChecks } from "../lib/saved";
 
 const DETAIL_KEY = "prescriptrace.detail"; // a per-device display preference, not patient data
 
@@ -54,6 +57,105 @@ function OfflineBanner({ offline }: { offline: NonNullable<CheckResponse["offlin
   );
 }
 
+/** Opt-in: keep this check on this device (Saved page). */
+function SaveButton({ data }: { data: CheckResponse }) {
+  const { t } = useTranslation();
+  const { meds, context } = useMedications();
+  useSavedChecks(); // re-render when saves change
+  const existing = findSame(meds, context);
+  const [justSaved, setJustSaved] = useState(false);
+  if (existing || justSaved) {
+    return (
+      <Link to="/saved" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary underline">
+        <Icon name="check" /> {t("saved.savedHere")}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        saveCheck(meds, context, data);
+        setJustSaved(true);
+      }}
+      title={t("saved.saveHint")}
+      className="min-h-11 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium"
+    >
+      {t("saved.save")}
+    </button>
+  );
+}
+
+/** "What if this medicine were not in the list?" Exploration for a conversation with the
+ *  prescriber, worded so it never reads as advice to stop anything. */
+function ComparePanel({
+  meds,
+  excluded,
+  onChange,
+  now,
+  before,
+}: {
+  meds: { id: string; text: string }[];
+  excluded: string[];
+  onChange: (ids: string[]) => void;
+  now: CheckResponse["summary"];
+  before?: CheckResponse["summary"];
+}) {
+  const { t } = useTranslation();
+  const toggle = (id: string) =>
+    onChange(excluded.includes(id) ? excluded.filter((x) => x !== id) : [...excluded, id]);
+  return (
+    <details className="rounded-xl border border-sand bg-surface" open={excluded.length > 0}>
+      <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">{t("compare.title")}</summary>
+      <div className="space-y-3 border-t border-sand p-4">
+        <p className="text-sm text-muted">{t("compare.help")}</p>
+        <ul className="flex flex-wrap gap-2">
+          {meds.map((m) => {
+            const off = excluded.includes(m.id);
+            const last = !off && meds.length - excluded.length <= 1;
+            return (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  aria-pressed={off}
+                  disabled={last}
+                  onClick={() => toggle(m.id)}
+                  className={`min-h-11 rounded-full border px-3 text-sm disabled:opacity-50 ${
+                    off ? "border-primary bg-primary text-white line-through" : "border-border-strong"
+                  }`}
+                >
+                  {off ? t("compare.hidden", { name: m.text }) : m.text}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {excluded.length > 0 && (
+          <div className="space-y-2 rounded-lg bg-sev-moderate/15 p-3 text-sm" role="status">
+            <p className="font-semibold">
+              {t("compare.showing", { names: meds.filter((m) => excluded.includes(m.id)).map((m) => m.text).join(", ") })}
+            </p>
+            {before && (
+              <p>
+                {t("compare.numbers", {
+                  attentionNow: now.needs_attention,
+                  attentionBefore: before.needs_attention,
+                  worthNow: now.worth_checking,
+                  worthBefore: before.worth_checking,
+                })}
+              </p>
+            )}
+            <p>{t("compare.notAdvice")}</p>
+            <button type="button" onClick={() => onChange([])} className="min-h-11 font-medium text-primary underline">
+              {t("compare.reset")}
+            </button>
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
 const isDuplicate = (f: Finding) => f.type === "duplicate_ingredient" || f.type === "duplicate_class";
 
 export default function ResultsPage() {
@@ -62,7 +164,8 @@ export default function ResultsPage() {
   const [detail, setDetail] = useDetail();
   const offlineInfo = useOfflineInfo();
 
-  const items: CheckRequestItem[] = meds
+  const [excluded, setExcluded] = useState<string[]>([]); // "compare without" (exploration only)
+  const allItems: CheckRequestItem[] = meds
     .filter((m) => m.picked)
     .map((m) => ({
       id: m.id,
@@ -70,22 +173,33 @@ export default function ResultsPage() {
       selection: { ref: m.picked!.ref, label: m.picked!.label, ingredients: m.picked!.ingredients },
       ...(m.batch.trim() ? { batch: m.batch.trim() } : {}),
     }));
+  const items = allItems.filter((i) => !excluded.includes(i.id));
+  const comparing = excluded.length > 0;
 
+  const check = (list: CheckRequestItem[]) => async ({ signal }: { signal: AbortSignal }) => {
+    try {
+      return await runCheck(list, context, signal);
+    } catch (e) {
+      // No connection: fall back to the offline pack, if one is saved (a partial check).
+      const kb = isNetworkError(e) ? await loadKnowledge() : null;
+      if (kb) return runOfflineCheck(list, context, kb);
+      throw e;
+    }
+  };
   const { data, error, isPending, refetch, isFetching } = useQuery({
     queryKey: ["check", items, context],
-    queryFn: async ({ signal }) => {
-      try {
-        return await runCheck(items, context, signal);
-      } catch (e) {
-        // No connection: fall back to the offline pack, if one is saved (a partial check).
-        const kb = isNetworkError(e) ? await loadKnowledge() : null;
-        if (kb) return runOfflineCheck(items, context, kb);
-        throw e;
-      }
-    },
+    queryFn: check(items),
     enabled: ready,
     retry: 1,
     // Run even when the browser reports no network: the offline pack can answer.
+    networkMode: "always",
+    placeholderData: keepPreviousData, // comparing: keep the page while the new result loads
+  });
+  // The full list's result (already cached) for the before/after numbers while comparing.
+  const { data: full } = useQuery({
+    queryKey: ["check", allItems, context],
+    queryFn: check(allItems),
+    enabled: ready && comparing,
     networkMode: "always",
   });
 
@@ -200,10 +314,25 @@ export default function ResultsPage() {
           >
             {t("print.button")}
           </button>
+          {!comparing && <SaveButton data={data} />}
         </div>
       </header>
 
       {data.offline && <OfflineBanner offline={data.offline} />}
+
+      <div className={`space-y-6 transition-opacity print:hidden ${isFetching ? "opacity-60" : ""}`} aria-busy={isFetching}>
+        {allItems.length > 1 && (
+          <ComparePanel
+            meds={allItems.map((i) => ({ id: i.id, text: i.text }))}
+            excluded={excluded}
+            onChange={setExcluded}
+            now={data.summary}
+            before={comparing ? full?.summary : undefined}
+          />
+        )}
+        <SeverityOverview findings={data.findings} />
+        <InteractionMap data={data} />
+      </div>
 
       {/* (2) highest-severity items first */}
       {attention.length > 0 && (

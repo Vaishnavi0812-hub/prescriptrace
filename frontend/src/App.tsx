@@ -5,7 +5,10 @@ import Layout from "./components/Layout";
 import { MedicationsProvider } from "./lib/medications";
 import AboutPage from "./routes/AboutPage";
 import CheckPage from "./routes/CheckPage";
+import InsightsPage from "./routes/InsightsPage";
+import MedicinePage from "./routes/MedicinePage";
 import ResultsPage from "./routes/ResultsPage";
+import SavedPage from "./routes/SavedPage";
 import ScanPage from "./routes/ScanPage";
 
 function NotFound() {
@@ -21,6 +24,10 @@ export default function App() {
           <Route index element={<CheckPage />} />
           <Route path="results" element={<ResultsPage />} />
           <Route path="scan" element={<ScanPage />} />
+          <Route path="medicine" element={<MedicinePage />} />
+          <Route path="medicine/:rxcui" element={<MedicinePage />} />
+          <Route path="insights" element={<InsightsPage />} />
+          <Route path="saved" element={<SavedPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>

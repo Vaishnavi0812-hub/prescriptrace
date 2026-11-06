@@ -32,6 +32,17 @@
   --color-sev-moderate-ink: #8a5b00; /* 5.9:1 */
   --color-sev-minor-ink: #56702a; /* 5.6:1 */
 
+  /* Chart marks (validated with the dataviz palette checks: lightness band, chroma floor,
+     colour-blind separation, contrast vs white). Series 1/2 are identity colours; the ramp is
+     ordinal (US recall Class I darkest → Class III lightest). Text never uses these. */
+  --color-chart-1: #2a8c6b;
+  --color-chart-2: #c4553a;
+  --color-ramp-3: #14503d;
+  --color-ramp-2: #2a8c6b;
+  --color-ramp-1: #6fb396;
+  --color-chart-other: #b9ad9c;
+  --color-grid: #ede5d8; /* hairline gridlines, one step off the surface (warm, not grey) */
+
   --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", system-ui,
     -apple-system, "Segoe UI", Roboto, sans-serif;
 }

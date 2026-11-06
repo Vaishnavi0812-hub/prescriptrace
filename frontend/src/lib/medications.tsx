@@ -90,6 +90,7 @@ interface MedicationsApi extends Store {
   setBatch: (id: string, batch: string) => void;
   setContext: (context: PatientContext) => void;
   clear: () => void;
+  restore: (meds: Med[], context: PatientContext) => void; // reopen a saved check
   ready: boolean; // every medicine is confirmed and there is at least one
 }
 
@@ -185,6 +186,8 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
       setBatch: (id, batch) => update(id, { batch }),
       setContext: (context) => setStore((s) => ({ ...s, context })),
       clear: () => setStore(EMPTY),
+      restore: (meds, context) =>
+        setStore({ meds: meds.map((m) => ({ ...m, id: newId() })), context }),
       ready: store.meds.length > 0 && store.meds.every((m) => m.status === "resolved" && m.picked),
     }),
     [store, recognise, update],

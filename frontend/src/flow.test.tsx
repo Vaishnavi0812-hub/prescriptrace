@@ -203,9 +203,15 @@ describe("results", () => {
     await goToResults(user);
     expect(await screen.findByRole("heading", { level: 1, name: /1 thing needs attention/ })).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Needs attention", "Recalls and quality alerts", "Duplicate medicines", "Worth checking"]);
+    expect(headings).toEqual([
+      "3 warnings at a glance", // the severity overview leads, then the agreed order
+      "Needs attention",
+      "Recalls and quality alerts",
+      "Duplicate medicines",
+      "Worth checking",
+    ]);
     expect(screen.getAllByText("Major").length).toBeGreaterThan(0); // label, not only colour
-    expect(screen.getByText("Moderate")).toBeInTheDocument();
+    expect(screen.getAllByText("Moderate").length).toBeGreaterThan(0);
   });
 
   it("sends the picked ingredients and batch, never asking the server to guess", async () => {

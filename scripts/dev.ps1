@@ -22,6 +22,26 @@ function Invoke-Checked([scriptblock]$Block) {
     if ($LASTEXITCODE -ne 0) { throw "Command failed with exit code $LASTEXITCODE" }
 }
 
+# Make sure Docker is running; start Docker Desktop if it is installed but closed.
+function Confirm-Docker {
+    docker info --format "{{.ServerVersion}}" 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { return }
+    $desktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+    if (-not (Test-Path $desktop)) {
+        throw "Docker is not running and Docker Desktop was not found. Install Docker Desktop, start it, then run this again."
+    }
+    Write-Host "Docker Desktop is not running. Starting it (this can take a minute)..." -NoNewline
+    Start-Process $desktop
+    for ($i = 0; $i -lt 90; $i++) {
+        Start-Sleep -Seconds 2
+        docker info --format "{{.ServerVersion}}" 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { Write-Host " ready."; return }
+        Write-Host "." -NoNewline
+    }
+    Write-Host ""
+    throw "Docker Desktop did not start in 3 minutes. Open it yourself (if it says 'unable to start', quit and reopen it), then run this again."
+}
+
 function Get-AppUrl {
     $port = "5173"
     $line = Get-Content ".env" -ErrorAction SilentlyContinue | Where-Object { $_ -match "^FRONTEND_PORT=(\d+)" } | Select-Object -First 1
@@ -60,6 +80,8 @@ if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
     Write-Host "Created .env from .env.example (edit the password before sharing this machine)."
 }
+
+if ($Task -notin @("help", "test-frontend")) { Confirm-Docker }
 
 switch ($Task) {
     "up"            { Invoke-Checked { docker compose up -d --build }

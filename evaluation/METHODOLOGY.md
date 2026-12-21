@@ -116,13 +116,17 @@ dose pattern, instructions), and footer text. Six pages for each of nine variant
 
 **Handwriting is NOT really tested.** We had no real, consented handwritten prescriptions, and
 we did not want to invent "realistic" ones. Fonts are far more regular than a doctor's hand, so
-the handwriting-style numbers are an **upper bound**. Real handwriting will do worse; the app
-already warns about this and shows each crop next to its reading.
+the handwriting-style numbers are an **upper bound**. Since ADR-025 the app does not accept
+handwritten prescriptions at all; the handwriting-style pages now measure how much of neat
+handwriting the printed-only confidence gate refuses (*refused*), and that nothing wrong gets
+through (*wrong auto-accept*).
 
 **Procedure.** The full pipeline runs: pre-processing, Tesseract, line classification, name
 matching with the OCR confidence rule. Each written medicine line is matched to the closest OCR
-line by edit distance. Outcomes: *added in one tap* (auto-resolved correctly), *found* (auto or
-the right answer in the top 3 choices), **wrong auto-accept** (safety), *missed*. Also reported:
+line by edit distance (using the raw OCR text, recorded for scoring only, because lines the gate
+refuses carry no text in the result). Outcomes: *added in one tap* (auto-resolved correctly),
+*found* (auto or the right answer in the top 3 choices), **wrong auto-accept** (safety),
+*refused* (withheld by the printed-only gate: only the crop, or nothing, is shown), *missed*. Also reported:
 character error rate (CER, normalised Levenshtein distance), non-medicine lines wrongly offered
 as medicines, and time per page.
 
@@ -133,9 +137,9 @@ before/after breakfast/lunch/dinner, at bedtime, with food/milk/water, daily, we
 days) to the parser, with unit tests. Before the fix: printed found 97.7%, handwriting-style
 74.2%. After: 100% and 80.6%. The name-recognition results did not change.
 
-**Not tested:** real phone photos (perspective, shadows, glare), multi-column layouts, and the
-optional vision-LLM engine (off by default; it would need an API key and sends images off the
-device).
+**Not tested:** real phone photos (perspective, shadows, glare) and multi-column layouts. Real
+photos of printed prescriptions may score lower than these synthetic pages, which could make the
+gate refuse some printed lines; this needs checking with real photos.
 
 ## 4. Latency (`eval_latency.py`)
 

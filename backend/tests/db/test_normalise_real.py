@@ -52,7 +52,7 @@ def test_brief_examples_resolve(normaliser: Normaliser, raw: str, ingredients: s
     assert result.status in ("resolved", "confirm")
 
 
-@pytest.mark.parametrize("raw", ["Pan 40", "xyzzy", "itopride 50"])
+@pytest.mark.parametrize("raw", ["Razo 20", "xyzzy", "itopride 50"])
 def test_unknown_inputs_are_not_guessed(normaliser: Normaliser, raw: str) -> None:
     assert normaliser.normalise(raw).status != "resolved"
 

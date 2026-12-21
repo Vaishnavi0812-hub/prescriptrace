@@ -56,10 +56,14 @@ def test_numbering_allows_section_restarts_only() -> None:
     assert not _valid_numbering([1, 1])
 
 
-ING = {"17767": "amlodipine", "54552": "perindopril", "6851": "methotrexate", "25033": "cefixime"}
+ING = {"17767": "amlodipine", "54552": "perindopril", "6851": "methotrexate", "25033": "cefixime",
+       "73494": "telmisartan", "5487": "hydrochlorothiazide"}  # fmt: skip
+TELMA_H = Entry("Telma H", norm("Telma H"), "india_brand", ("5487", "73494"), "india_brand:30", "t")
 N = Normaliser(
     Vocabulary(
-        ING, [Entry(n, norm(n), "ingredient", (rx,), f"i:{rx}", "t") for rx, n in ING.items()]
+        ING,
+        [Entry(n, norm(n), "ingredient", (rx,), f"i:{rx}", "t") for rx, n in ING.items()]
+        + [TELMA_H],
     )
 )
 
@@ -80,6 +84,12 @@ N = Normaliser(
         ("Zinc Sulphate Tablets IP (N/A)", "Zinc Sulphate Tablets IP", None),
         ("Telmisartan Tablets (40mg/12.5mg)", "Telmisartan Tablets", None),
         ("Cefixime Tablets IP", "Cefixime Tablets IP", None),
+        # A curated brand outside the bracket is still the brand, not the generic.
+        (
+            "Telma H (Telmisartan 40mg & Hydrochlorothiazide 12.5mg)",
+            "Telmisartan 40mg & Hydrochlorothiazide 12.5mg",
+            "Telma H",
+        ),
     ],
 )
 def test_split_product(product: str, generic: str, brand: str | None) -> None:

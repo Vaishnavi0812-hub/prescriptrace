@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
 import type { CheckResponse } from "./lib/api";
+import { seedPatient } from "./test/profile";
 
 // ---------------------------------------------------------------- fake API
 
@@ -25,7 +26,7 @@ function finding(over: Partial<CheckResponse["findings"][number]>): CheckRespons
     ingredient_ids: ["11289", "161"], title: "Warfarin + Acetaminophen",
     simple: "Taking these two together can cause serious harm.",
     professional: "Major interaction (DDInter 2.0).",
-    consider: "Consider confirming with the prescriber before these are dispensed together.",
+    consider: "Consider confirming with the prescriber before these are given or dispensed together.",
     evidence: [{ dataset: "ddinter", dataset_name: "DDInter 2.0", dataset_version: "2.0",
                  record_id: "DDInter1|DDInter2", url: "https://ddinter2.scbdd.com/x", quote: null }],
     provenance: "structured", confidence: "high", rule_id: null, related: [], related_rules: [],
@@ -96,6 +97,7 @@ function json(body: unknown, status = 200): Response {
 
 beforeEach(() => {
   sessionStorage.clear();
+  seedPatient();
   localStorage.clear();
   checkHandler = () => checkResponse();
   ocrHandler = () => scanResponse();
@@ -108,6 +110,12 @@ beforeEach(() => {
         return json({ query: q, hits: [DOLO, WARFARIN].filter((h) => h.label.toLowerCase().startsWith(q.toLowerCase())) });
       }
       if (url.includes("/normalise")) return json(normaliseHandler(url, init));
+      if (url.includes("/patient/conditions")) {
+        return json({ source: "VA MED-RT", groups: [
+          { key: "lungs", label: "Lungs", conditions: [{ key: "asthma", label: "Asthma" }] },
+          { key: "heart", label: "Heart and blood vessels", conditions: [{ key: "heart_failure", label: "Heart failure" }] },
+        ] });
+      }
       if (url.includes("/ocr")) {
         const out = ocrHandler(url, init);
         return out instanceof Response ? out : json(out);
@@ -123,7 +131,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function renderApp(path = "/") {
+function renderApp(path = "/check") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -209,6 +217,7 @@ describe("results", () => {
       "Recalls and quality alerts",
       "Duplicate medicines",
       "Worth checking",
+      "Finish your review",
     ]);
     expect(screen.getAllByText("Major").length).toBeGreaterThan(0); // label, not only colour
     expect(screen.getAllByText("Moderate").length).toBeGreaterThan(0);
@@ -284,10 +293,21 @@ describe("glossary", () => {
 describe("scan prescription", () => {
   async function upload(user: ReturnType<typeof userEvent.setup>) {
     renderApp("/scan");
+    await user.click(screen.getByLabelText("This prescription is printed or typed, not handwritten."));
     const file = new File([new Uint8Array([137, 80, 78, 71])], "rx.png", { type: "image/png" });
     await user.upload(screen.getByLabelText("Take or choose a photo"), file);
-    await screen.findByText(/Compare each line with the photo/);
+    await screen.findAllByText(/Compare each line with the photo|could not be read clearly/);
   }
+
+  it("asks the user to confirm the prescription is printed before any photo", async () => {
+    const user = userEvent.setup();
+    renderApp("/scan");
+    expect(screen.getByText(/Handwritten prescriptions are not accepted/)).toBeInTheDocument();
+    expect(screen.queryByText("Take or choose a photo")).not.toBeInTheDocument();
+    expect(screen.getByText("Tick the box above to take or choose a photo.")).toBeInTheDocument();
+    await user.click(screen.getByLabelText("This prescription is printed or typed, not handwritten."));
+    expect(screen.getByText("Take or choose a photo")).toBeInTheDocument();
+  });
 
   it("shows each medicine line with its photo crop and never adds anything by itself", async () => {
     const user = userEvent.setup();
@@ -321,12 +341,30 @@ describe("scan prescription", () => {
     expect(screen.getByText("Added Tab Ondem 4")).toBeInTheDocument();
   });
 
-  it("warns about handwriting and keeps other text collapsed", async () => {
-    ocrHandler = () => scanResponse({ warnings: ["handwriting_or_blur"] });
+  it("shows nothing read from a page the server refused (handwritten or blurred)", async () => {
+    ocrHandler = () => scanResponse({ warnings: ["not_printed"], lines: [] });
     const user = userEvent.setup();
     await upload(user);
-    expect(screen.getByText(/Handwriting is often misread/)).toBeInTheDocument();
-    expect(screen.getByText("1 other line from the photo")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/nothing was read from it/);
+    expect(screen.queryByRole("img", { name: /Part of the photo/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Type the medicines instead" }).length).toBeGreaterThan(0);
+  });
+
+  it("never shows a guess for an unclear line: only its photo and a box to type it", async () => {
+    const unclear = { text: "", ocr_confidence: 70, box: [0, 0, 10, 10], likely_medicine: true,
+                      status: "unreadable", normalised: null, crop_png_b64: PIXEL };
+    const hiddenLine = { ...unclear, likely_medicine: false, crop_png_b64: null };
+    const base = scanResponse();
+    ocrHandler = () => ({ ...base, warnings: ["unreadable_lines"], lines: [...base.lines, unclear, hiddenLine] });
+    const user = userEvent.setup();
+    await upload(user);
+    expect(screen.getByText(/Not read: this line was unclear/)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Part of the photo that could not be read clearly" })).toBeInTheDocument();
+    expect(screen.queryByText(/unclear line/)).not.toBeInTheDocument(); // unclear headers are just dropped
+    await user.type(screen.getByLabelText("Type the medicine on this line"), "Pan 40");
+    const card = screen.getByText(/Not read: this line was unclear/).closest("li")!;
+    await user.click(within(card).getByRole("button", { name: /Add as typed/ }));
+    expect(within(card).getByText("Added Pan 40")).toBeInTheDocument();
   });
 
   it("explains that reading photos needs a connection", async () => {
@@ -335,8 +373,70 @@ describe("scan prescription", () => {
     };
     const user = userEvent.setup();
     renderApp("/scan");
+    await user.click(screen.getByLabelText("This prescription is printed or typed, not handwritten."));
     const file = new File([new Uint8Array([1])], "rx.png", { type: "image/png" });
     await user.upload(screen.getByLabelText("Take or choose a photo"), file);
     expect(await screen.findByText(/Reading photos needs the internet/)).toBeInTheDocument();
   });
 });
+
+describe("patient details (required)", () => {
+  it("keeps the check locked until every question is answered, then sends the answers", async () => {
+    sessionStorage.clear(); // start with no profile
+    const user = userEvent.setup();
+    let sent: Record<string, unknown> = {};
+    checkHandler = (_u, init) => {
+      sent = (JSON.parse(String(init?.body)) as { context: Record<string, unknown> }).context;
+      return { ...checkResponse(), patient: { checked_for: ["during pregnancy", "with kidney problems", "with asthma"],
+        egfr: null, egfr_note: null, assumptions: ["Kidney function not known: kidney warnings are shown just in case."] } };
+    };
+    renderApp();
+    await addByPicking(user, "Dolo", /Dolo 650/);
+    const check = screen.getByRole("button", { name: "Check safety" });
+    expect(check).toBeDisabled();
+    expect(screen.getByText(/Complete the patient details first: age, sex/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Age (years)"), "32");
+    await user.click(screen.getByRole("radio", { name: "Female" }));
+    // Pregnancy and breastfeeding are asked only for women of child-bearing age.
+    const pregnant = screen.getByRole("group", { name: "Pregnant?" });
+    await user.click(within(pregnant).getByRole("radio", { name: "Not sure" }));
+    await user.click(within(screen.getByRole("group", { name: "Breastfeeding?" })).getByRole("radio", { name: "No" }));
+    await user.click(within(screen.getByRole("group", { name: "Kidney problems?" })).getByRole("radio", { name: "Don't know" }));
+    await user.click(within(screen.getByRole("group", { name: "Liver problems?" })).getByRole("radio", { name: "No" }));
+    await user.click(await screen.findByText("Lungs"));
+    await user.click(screen.getByRole("checkbox", { name: "Asthma" }));
+    expect(check).toBeDisabled(); // allergies still unanswered
+    expect(screen.getByText(/Complete the patient details first: allergies/)).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "No known medicine allergies" }));
+    expect(check).toBeEnabled();
+
+    await user.click(check);
+    expect(await screen.findByRole("heading", { name: "Checked for this patient" })).toBeInTheDocument();
+    expect(screen.getByText(/checked for use during pregnancy; with kidney problems; with asthma/)).toBeInTheDocument();
+    expect(screen.getByText(/Kidney function not known/)).toBeInTheDocument();
+    expect(sent).toMatchObject({ age_years: 32, sex: "female", pregnancy: "unknown", breastfeeding: false,
+                                 kidney: "unknown", liver: "no", conditions: ["asthma"] });
+    expect(JSON.stringify(sent)).not.toMatch(/no_allergies|no_conditions/); // form bookkeeping stays local
+  });
+
+  it("does not ask about pregnancy for men or children", async () => {
+    sessionStorage.clear();
+    const user = userEvent.setup();
+    renderApp();
+    await user.type(screen.getByLabelText("Age (years)"), "8");
+    await user.click(screen.getByRole("radio", { name: "Female" }));
+    expect(screen.queryByRole("group", { name: "Pregnant?" })).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText("Age (years)"));
+    await user.type(screen.getByLabelText("Age (years)"), "30");
+    await user.click(screen.getByRole("radio", { name: "Male" }));
+    expect(screen.queryByRole("group", { name: "Pregnant?" })).not.toBeInTheDocument();
+  });
+
+  it("will not show results for an incomplete profile, even from a direct link", () => {
+    sessionStorage.setItem("prescriptrace.session.v1", JSON.stringify({ meds: [], context: { age_group: null, pregnant: false, renal: false, hepatic: false } }));
+    renderApp("/results");
+    expect(screen.queryByRole("heading", { name: "Checked for this patient" })).not.toBeInTheDocument();
+  });
+});
+

@@ -49,7 +49,7 @@ const STYLE: Record<Level, { ink: string; tint: string; stripe: string; icon: Ic
 
 export const severityStripe = (level: Level): string => STYLE[level].stripe;
 
-export function SeverityBadge({ level }: { level: Level }) {
+export function SeverityBadge({ level, label }: { level: Level; label?: string }) {
   const { t } = useTranslation();
   const style = STYLE[level];
   return (
@@ -57,7 +57,7 @@ export function SeverityBadge({ level }: { level: Level }) {
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold ${style.tint} ${style.ink}`}
     >
       <Icon name={style.icon} />
-      {t(`severity.${level}`)}
+      {label ?? t(`severity.${level}`)}
     </span>
   );
 }

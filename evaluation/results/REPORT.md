@@ -60,26 +60,26 @@ Reference severity (rows) against our severity (columns):
 
 Serious reference pairs with no warning: 444 (e.g. Acenocoumarol + Ibrutinib, Acenocoumarol + Streptokinase, Acenocoumarol + Tenecteplase, Acenocoumarol + Ticagrelor, Acenocoumarol + abciximab, Acenocoumarol + aceclofenac, Acenocoumarol + vortioxetine, Alfentanil + Sulpiride, Amiloride + aceclofenac, Amiloride + eplerenone).
 
-## Prescription reading (2026-10-11T05:58:42+00:00)
+## Prescription reading (2026-11-20T06:32:10+00:00)
 
-Engine: tesseract; 6 pages per variant. **Handwriting-style = handwriting fonts, not real handwriting (upper bound).**
+Engine: tesseract; 6 pages per variant. **Handwriting-style = handwriting fonts, not real handwriting (upper bound).** Handwritten prescriptions are not supported (ADR-025): *Refused* is the share of lines the printed-only gate withheld (only the photo crop, or nothing, is shown). For handwriting a refusal is the intended result; for print it is a cost.
 
-| Variant | Medicine lines | Found (auto or in top 3) % | Added in one tap % | Wrong auto-accepts | Median CER | Extra lines offered | p50 page ms |
-|---|---|---|---|---|---|---|---|
-| printed_clean | 20 | 100.0 | 95.0 | 0 | 0.0 | 0 | 1593.6 |
-| printed_serif | 21 | 100.0 | 95.2 | 0 | 0.0 | 0 | 1656.6 |
-| printed_rotated_5deg | 22 | 100.0 | 100.0 | 0 | 0.0 | 0 | 1828.5 |
-| printed_blur | 22 | 100.0 | 95.5 | 0 | 0.0 | 0 | 1640.1 |
-| printed_speckle | 21 | 100.0 | 95.2 | 0 | 0.0 | 0 | 1817.5 |
-| printed_small | 23 | 100.0 | 100.0 | 0 | 0.0 | 0 | 2361.8 |
-| handwriting_style_kalam | 20 | 75.0 | 50.0 | 0 | 0.033 | 0 | 2015.4 |
-| handwriting_style_caveat | 21 | 95.2 | 71.4 | 0 | 0.03 | 0 | 2300.2 |
-| handwriting_style_kalam_rotated_blur | 21 | 71.4 | 38.1 | 0 | 0.037 | 0 | 2264.5 |
+| Variant | Medicine lines | Found (auto or in top 3) % | Added in one tap % | Wrong auto-accepts | Refused % | Median CER | Extra lines offered | p50 page ms |
+|---|---|---|---|---|---|---|---|---|
+| printed_clean | 20 | 100.0 | 95.0 | 0 | 0.0 | 0.0 | 0 | 782.0 |
+| printed_serif | 21 | 100.0 | 90.5 | 0 | 0.0 | 0.0 | 0 | 809.6 |
+| printed_rotated_5deg | 22 | 100.0 | 100.0 | 0 | 0.0 | 0.0 | 3 | 850.0 |
+| printed_blur | 22 | 100.0 | 95.5 | 0 | 0.0 | 0.0 | 6 | 871.9 |
+| printed_speckle | 21 | 100.0 | 95.2 | 0 | 0.0 | 0.0 | 1 | 846.3 |
+| printed_small | 23 | 100.0 | 100.0 | 0 | 0.0 | 0.0 | 0 | 911.7 |
+| handwriting_style_kalam | 20 | 60.0 | 40.0 | 0 | 15.0 | 0.033 | 0 | 843.6 |
+| handwriting_style_caveat | 21 | 81.0 | 47.6 | 0 | 19.0 | 0.03 | 0 | 918.8 |
+| handwriting_style_kalam_rotated_blur | 21 | 57.1 | 28.6 | 0 | 19.0 | 0.037 | 0 | 877.8 |
 
-| Group | Lines | Found % | One tap % | Wrong auto-accepts | Missed % |
-|---|---|---|---|---|---|
-| printed | 129 | 100.0 | 96.9 | 0 | 0.0 |
-| handwriting_style | 62 | 80.6 | 53.2 | 0 | 19.4 |
+| Group | Lines | Found % | One tap % | Wrong auto-accepts | Refused % | Missed % |
+|---|---|---|---|---|---|---|
+| printed | 129 | 100.0 | 96.1 | 0 | 0.0 | 0.0 |
+| handwriting_style | 62 | 66.1 | 38.7 | 0 | 17.7 | 16.1 |
 
 ## Latency (2026-10-11T05:43:22+00:00)
 

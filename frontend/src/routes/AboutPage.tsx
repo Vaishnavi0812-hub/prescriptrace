@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { OfflinePanel } from "../components/OfflinePanel";
+import { UsagePanel } from "../components/UsagePanel";
 import { Skeleton } from "../components/Skeleton";
 import { fetchDatasets } from "../lib/api";
 
@@ -29,6 +30,16 @@ export default function AboutPage() {
       <p>{t("about.privacy")}</p>
       <p className="rounded-xl bg-sev-moderate/15 p-3 text-sm">{t("about.disclaimer")}</p>
 
+      <section aria-labelledby="why-h" className="space-y-2">
+        <h2 id="why-h" className="text-xl font-bold">{t("why.title")}</h2>
+        <p>{t("why.intro")}</p>
+        <ul className="list-disc space-y-1 pl-5">
+          {(["batch", "other", "memory", "patient", "record"] as const).map((k) => <li key={k}>{t(`why.${k}`)}</li>)}
+        </ul>
+        <p className="text-sm text-muted">{t("why.limit")}</p>
+      </section>
+
+      <UsagePanel />
       <OfflinePanel />
 
       <h2 className="text-xl font-bold">{t("about.dataTitle")}</h2>
@@ -86,7 +97,7 @@ export default function AboutPage() {
           </ul>
         </>
       )}
-      <Link to="/" className="inline-flex min-h-11 items-center font-medium text-primary underline">
+      <Link to="/check" className="inline-flex min-h-11 items-center font-medium text-primary underline">
         {t("about.back")}
       </Link>
     </section>

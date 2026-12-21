@@ -1,13 +1,28 @@
 import { useTranslation } from "react-i18next";
 
 import type { Evidence, Finding } from "../lib/api";
+import type { Link } from "../lib/existing";
+import { useRole } from "../lib/role";
+import { severityKey } from "../lib/severity";
 import { findingAnchor } from "./charts/SeverityOverview";
+import { ReviewControls } from "./ReviewControls";
 import { SeverityBadge, severityStripe } from "./Severity";
 import { WithTerms } from "./Term";
 
 export type Detail = "simple" | "professional";
 
-export function FindingCard({ finding, detail }: { finding: Finding; detail: Detail }) {
+export function FindingCard({
+  finding,
+  detail,
+  link = null,
+  review,
+}: {
+  finding: Finding;
+  detail: Detail;
+  link?: Link;
+  /** The check this card belongs to; set only where the user can record a review. */
+  review?: string;
+}) {
   const { t } = useTranslation();
   const text = detail === "simple" ? finding.simple : finding.professional;
   return (
@@ -17,9 +32,14 @@ export function FindingCard({ finding, detail }: { finding: Finding; detail: Det
       className={`scroll-mt-4 rounded-xl border border-sand border-l-8 bg-surface p-4 ${severityStripe(finding.severity)}`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <SeverityBadge level={finding.severity} />
+        <SeverityBadge level={finding.severity} label={t(severityKey(finding))} />
         {finding.provenance === "label_text" && (
           <span className="text-xs text-muted">{t("results.fromLabel")}</span>
+        )}
+        {link && (
+          <span className="rounded-full border border-primary px-2 py-0.5 text-xs font-medium text-primary">
+            {t(link === "new-with-existing" ? "existing.newWithExisting" : "existing.existingOnly")}
+          </span>
         )}
       </div>
       <h3 className="mt-2 text-lg font-semibold">{finding.title}</h3>
@@ -42,6 +62,7 @@ export function FindingCard({ finding, detail }: { finding: Finding; detail: Det
         ))}
       </div>
       <EvidenceDetails evidence={finding.evidence} confidence={finding.confidence} />
+      {review !== undefined && <ReviewControls finding={finding} review={review} />}
     </li>
   );
 }
@@ -54,8 +75,9 @@ export function EvidenceDetails({
   confidence?: string;
 }) {
   const { t } = useTranslation();
+  const role = useRole();
   return (
-    <details className="mt-3">
+    <details className="mt-3" open={role === "student" || undefined}>
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-primary underline">
         {t("results.evidence", { count: evidence.length })}
       </summary>

@@ -17,19 +17,41 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from app.core.engine import InteractionFact, Medicine, check, load_rules
+from app.core.engine import Allergy, ContextFact, InteractionFact, Medicine, check, load_rules
 from app.core.normalise.vocab import Entry
 from app.core.offline_pack import build_pack
+from app.core.patient import CI_PREFIX
+from app.schemas import api
+from app.services.check_service import build_context
 from tests.unit.test_engine import KB, fact
 
 VECTORS = Path(__file__).parent.parent / "vectors" / "offline_engine.json"
 FIXED_TIME = datetime(2026, 1, 1, tzinfo=UTC)
 
-# Offline data never includes label quotes or patient context; the snapshot gets two extra
-# pairs that must be left out (a moderate pair with an uncommon ingredient, a minor pair).
+
+def _disease(rx: str, mesh: str, name: str) -> ContextFact:
+    text = f"{CI_PREFIX}{name}"
+    ref = f"MED-RT CI_with {mesh}"
+    return ContextFact(rx, f"disease:{mesh}", "contraindication", text, "medrt", ref, name)
+
+
+# Offline data never includes label quotes; the snapshot gets two extra pairs that must be left
+# out (a moderate pair with an uncommon ingredient, a minor pair) and one disease nobody can pick.
+CONTEXT = [
+    *(f for f in KB.context if f.kind == "contraindication"),
+    ContextFact("MET", "renal", "contraindication", f"{CI_PREFIX}Kidney Failure, Chronic",
+                "medrt", "MED-RT CI_with D007676"),
+    ContextFact("PCM", "hepatic", "contraindication", f"{CI_PREFIX}Liver Failure", "medrt",
+                "MED-RT CI_with D017093"),
+    _disease("IB", "D001249", "Asthma"),
+    _disease("IB", "D000368", "Aged"),
+    _disease("TRA", "D007774", "Lactation"),
+    _disease("TRA", "D002648", "Child"),
+    _disease("W", "D999999", "A disease the form does not offer"),
+]  # fmt: skip
 SNAPSHOT = replace(
     KB,
-    context=[],
+    context=CONTEXT,
     labels={},
     interactions=[*KB.interactions, fact("MET", "FUR", "moderate"), fact("TEL", "FUR", "minor")],
 )
@@ -98,6 +120,47 @@ CASES: list[tuple[str, list[tuple[str, str, tuple[str, ...]]]]] = [
 ]
 
 
+# Patient cases (ADR-027): (name, medicines, the request's context). Same build_context as online.
+IBU = [("1", "Brufen", ("IB",)), ("2", "Metformin", ("MET",))]
+PATIENT_CASES: list[tuple[str, list[tuple[str, str, tuple[str, ...]]], dict[str, Any]]] = [
+    ("healthy adult", IBU, {"age_years": 40, "sex": "male", "kidney": "no", "liver": "no"}),
+    ("pregnant", IBU, {"age_years": 28, "sex": "female", "pregnancy": "yes"}),
+    ("pregnancy unknown", IBU, {"age_years": 28, "sex": "female", "pregnancy": "unknown"}),
+    ("asthma and older", IBU, {"age_years": 70, "sex": "male", "conditions": ["asthma"]}),
+    ("kidney unknown", IBU, {"age_years": 50, "sex": "male", "kidney": "unknown"}),
+    (
+        "kidney unknown but measured normal",
+        IBU,
+        {"age_years": 50, "sex": "male", "kidney": "unknown", "creatinine_mg_dl": 0.9},
+    ),
+    (
+        "low egfr",
+        IBU,
+        {"age_years": 68, "sex": "female", "kidney": "no", "creatinine_mg_dl": 1.6},
+    ),
+    ("creatinine in a child", IBU, {"age_years": 9, "sex": "female", "creatinine_mg_dl": 0.5}),
+    ("liver unknown", [("1", "Crocin", ("PCM",))], {"age_years": 50, "liver": "unknown"}),
+    (
+        "breastfeeding",
+        [("1", "Tramadol", ("TRA",))],
+        {"age_years": 30, "sex": "female", "breastfeeding": True},
+    ),
+    ("child", [("1", "Tramadol", ("TRA",))], {"age_years": 4, "sex": "male"}),
+    (
+        "allergy same ingredient",
+        IBU,
+        {"age_years": 40, "allergies": [{"label": "Combiflam", "ingredients": ["91", "92"]}]},
+    ),
+    (
+        "allergy same group",
+        [("1", "Zerodol-P", ("ACE", "PCM")), ("2", "Warfarin", ("W",))],
+        {"age_years": 40, "allergies": [{"label": "Brufen", "ingredients": ["91"]}]},
+    ),
+]
+# The API accepts only digits as RxCUIs; the hand-made snapshot uses letters.
+RX = {"91": "IB", "92": "PCM"}
+
+
 def _pack() -> dict[str, Any]:
     return build_pack(SNAPSHOT, ENTRIES, load_rules(), COMMON, generated_at=FIXED_TIME)
 
@@ -148,8 +211,33 @@ def _vectors() -> dict[str, Any]:
                 },
             }
         )
+    patient_cases = []
+    for name, meds, request in PATIENT_CASES:
+        req = api.Context(**request)
+        allergies = tuple(
+            Allergy(a.label, tuple(sorted(RX[i] for i in a.ingredients))) for a in req.allergies
+        )
+        context, summary = build_context(req, allergies)
+        result = check([Medicine(*m) for m in meds], offline_kb, context)
+        sent = req.model_dump()
+        sent["allergies"] = [
+            {"label": a.label, "ingredients": list(a.ingredients)} for a in allergies
+        ]
+        patient_cases.append(
+            {
+                "name": name,
+                "medicines": [
+                    {"id": i, "label": label, "ingredients": list(rx)} for i, label, rx in meds
+                ],
+                "context": sent,
+                "expected": {
+                    "findings": [asdict(f) for f in result.findings],
+                    "summary": summary.model_dump(),
+                },
+            }
+        )
     # Round-trip through JSON so tuples compare equal to the stored lists.
-    return json.loads(json.dumps({"pack": pack, "cases": cases}))
+    return json.loads(json.dumps({"pack": pack, "cases": cases, "patient_cases": patient_cases}))
 
 
 def test_vectors_are_current() -> None:
@@ -169,6 +257,22 @@ def test_pack_facts_match_the_snapshot() -> None:
     kept = _pairs_in(_pack())
     expected = {key(f) for f in SNAPSHOT.interactions if tuple(sorted((f.a, f.b))) in kept}
     assert {key(f) for f in _facts_from(_pack())} == expected
+
+
+def test_patient_cases_really_test_something() -> None:
+    by_name = {c["name"]: c["expected"] for c in _vectors()["patient_cases"]}
+    types = {n: [f["type"] for f in e["findings"]] for n, e in by_name.items()}
+    assert "context" not in types["healthy adult"] and "allergy" not in types["healthy adult"]
+    for name in ("pregnant", "asthma and older", "low egfr", "liver unknown", "breastfeeding"):
+        assert "context" in types[name], name
+    assert "context" not in types["kidney unknown but measured normal"]
+    rules = {f["rule_id"] for n in types if "allergy" in n for f in by_name[n]["findings"]}
+    assert {"ALLERGY_INGREDIENT", "ALLERGY_GROUP"} <= rules
+
+
+def test_diseases_nobody_can_select_are_left_out() -> None:
+    names = {row[2] for row in _pack()["patient"]["facts"]}
+    assert "Asthma" in names and "A disease the form does not offer" not in names
 
 
 def test_pair_selection() -> None:

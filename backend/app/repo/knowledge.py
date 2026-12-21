@@ -16,6 +16,7 @@ from app.core.engine import (
     KnowledgeSnapshot,
     LabelText,
 )
+from app.core.patient import CI_PREFIX
 from app.models import (
     ContextNote,
     Dataset,
@@ -26,6 +27,25 @@ from app.models import (
     Interaction,
     LabelExcerpt,
 )
+
+
+def without_interaction_data(session: Session, rxcuis: Iterable[str]) -> set[str]:
+    """Ingredients that appear in no interaction record at all (with any partner).
+
+    For these, "no warning" means "nothing to check against", not "checked and fine"."""
+    ids = set(rxcuis)
+    if not ids:
+        return set()
+    covered = set(
+        session.scalars(
+            select(Interaction.ingredient_a).where(Interaction.ingredient_a.in_(ids)).distinct()
+        )
+    ) | set(
+        session.scalars(
+            select(Interaction.ingredient_b).where(Interaction.ingredient_b.in_(ids)).distinct()
+        )
+    )
+    return ids - covered
 
 
 def load_snapshot(session: Session, rxcuis: Iterable[str]) -> KnowledgeSnapshot:
@@ -73,8 +93,20 @@ def load_snapshot(session: Session, rxcuis: Iterable[str]) -> KnowledgeSnapshot:
         )
 
     context = [
-        ContextFact(c.ingredient_rxcui, c.context, c.kind, c.text, code[c.dataset_id], c.source_ref)
-        for c in session.scalars(select(ContextNote).where(ContextNote.ingredient_rxcui.in_(ids)))
+        ContextFact(
+            c.ingredient_rxcui,
+            c.context,
+            c.kind,
+            c.text,
+            code[c.dataset_id],
+            c.source_ref,
+            c.text.removeprefix(CI_PREFIX) if c.context.startswith("disease:") else None,
+        )
+        for c in session.scalars(
+            select(ContextNote)
+            .where(ContextNote.ingredient_rxcui.in_(ids))
+            .order_by(ContextNote.id)
+        )
     ]
 
     labels: dict[str, LabelText] = {}

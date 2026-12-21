@@ -7,8 +7,16 @@ from collections import defaultdict
 from sqlalchemy import select, union
 from sqlalchemy.orm import Session
 
-from app.core.engine import ClassTag, DatasetMeta, InteractionFact, KnowledgeSnapshot
+from app.core.engine import (
+    ClassTag,
+    ContextFact,
+    DatasetMeta,
+    InteractionFact,
+    KnowledgeSnapshot,
+)
+from app.core.patient import CI_PREFIX
 from app.models import (
+    ContextNote,
     Dataset,
     DrugClass,
     IndiaBrandIngredient,
@@ -20,7 +28,8 @@ from app.models import (
 
 
 def load_full_snapshot(session: Session) -> KnowledgeSnapshot:
-    """Names, interactions and classes for all ingredients (no labels/context: not offline)."""
+    """Names, interactions and classes for all ingredients plus contraindications
+    (no label text: not offline)."""
     datasets = {d.id: d for d in session.scalars(select(Dataset))}
     code = {i: d.code for i, d in datasets.items()}
     names = dict(session.execute(select(Ingredient.rxcui, Ingredient.name)).tuples().all())
@@ -49,10 +58,27 @@ def load_full_snapshot(session: Session) -> KnowledgeSnapshot:
                 dc.source, dc.class_id, dc.name, code[ic.dataset_id], ic.review_status, ic.evidence
             )
         )
+    context = [
+        ContextFact(
+            c.ingredient_rxcui,
+            c.context,
+            c.kind,
+            c.text,
+            code[c.dataset_id],
+            c.source_ref,
+            c.text.removeprefix(CI_PREFIX) if c.context.startswith("disease:") else None,
+        )
+        for c in session.scalars(
+            select(ContextNote)
+            .where(ContextNote.kind == "contraindication")
+            .order_by(ContextNote.id)
+        )
+    ]
     return KnowledgeSnapshot(
         names=names,
         interactions=interactions,
         classes=dict(classes),
+        context=context,
         datasets={
             d.code: DatasetMeta(d.code, d.name, d.version, d.licence) for d in datasets.values()
         },

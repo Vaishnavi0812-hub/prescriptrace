@@ -35,7 +35,6 @@ class Settings(BaseSettings):
     ocr_max_bytes: int = 8 * 1024 * 1024
 
     openfda_api_key: str = ""
-    ocr_engine: str = "tesseract"
     llm_provider: str = "none"
     llm_api_key: str = ""
     llm_model: str = ""

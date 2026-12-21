@@ -1,5 +1,5 @@
-"""Pluggable OCR engines. Tesseract is the default: free, local and private (the image never
-leaves the server). A vision-LLM engine is optional (see vision_llm.py) and off by default.
+"""OCR engine interface and Tesseract: free, local and private (the image never leaves the
+server). Only printed or typed prescriptions are supported (ADR-025).
 """
 
 from __future__ import annotations

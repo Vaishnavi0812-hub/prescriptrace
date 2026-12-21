@@ -3,8 +3,9 @@
 Medication safety and counterfeit-risk *checker* for small pharmacies and rural/low-resource
 clinics (India first). Users: pharmacists, clinic nurses, pharmacy students on cheap Android
 phones with unreliable internet. Core journey (< 60 s): enter medicines (typed or photographed
-prescription) → confirm recognised ingredients → optional patient context (age group,
-pregnancy, renal/hepatic) → one prioritised, plain-language safety summary with sources.
+prescription) → confirm recognised ingredients → required patient profile (age, sex, pregnancy,
+breastfeeding, kidney/liver, MED-RT conditions, allergies; ADR-026) → one prioritised,
+plain-language safety summary with sources.
 
 ## Status
 - [x] Step 1: CLAUDE.md
@@ -25,6 +26,19 @@ pregnancy, renal/hepatic) → one prioritised, plain-language safety summary wit
 - [x] Live features (ADR-023): live alert watch (SSE `/live/stream`, scheduled CDSCO re-check,
   on-device matching, notifications), pack scanning (GS1/QR parser), inspection walkthrough,
   live safety meter, voice input, share link + QR (own encoder, verified with OpenCV).
+- [x] Gap fixes (ADR-024): allergy check (rules v2), "no interaction data" notes, live US recalls
+  (openFDA API, 90 days), 48 verified brands. Not done: JS barcode fallback (new package not
+  approved), dose checks, offline recalls.
+- [x] Printed-only OCR (ADR-025); required detailed patient profile with MED-RT disease
+  contraindications + CKD-EPI 2021 eGFR (`app/core/patient`, conditions.yaml; ADR-026). No trained
+  outcome model (no lawful outcome data; would break rules 3 and 6).
+- [x] Roles + "already taking" + prescriber message + review counts + offline patient checks
+  (ADR-027; `lib/role.ts`, `existing.ts`, `message.ts`, `review.ts`, `offline/patient.ts`). Role never
+  changes warnings. Offline pack `patient` is optional (old saved packs lack it).
+- [x] Three role home screens (ADR-028; `routes/HomePage.tsx`, `components/home/*`): pharmacist shelf
+  watch (`lib/stock.ts`, `/stock/check`), nurse medicine round (`lib/round.ts`, session only, numbered
+  patients). ADR-029: every home embeds `components/CheckTool.tsx` (never hide the check behind a
+  tab); student = case study sheet (`lib/caseSheet.ts`, `CaseSheet.tsx`), no quiz. `/check` = tool alone.
 - Done 2026-10-11 by the assistant (not a pharmacist): metoclopramide flag rejected, brand table
   cross-checked (+ brand-family guard), MED-RT/ATC terms checked, CDSCO database found (ADR-021).
   Still worth a pharmacist's look: the brand table and the flag decision.
@@ -125,12 +139,13 @@ Editing gotcha: do not use sed or Python heredocs to write backslash escapes (ne
 boundary) into source files (Git Bash/Python turned them into real newlines/backspaces three times). Use the
 Edit tool for such changes, and never `# fmt: skip` inside an expression (ruff RUF028).
 
-API: `/api/v1/drugs/search`, `/normalise`, `/check`, `/ocr`, `/datasets`, `/health`; docs at `/api/docs`.
+API: `/api/v1/drugs/search`, `/normalise`, `/check`, `/stock/check`, `/ocr`, `/datasets`, `/health`; docs at `/api/docs`.
 The vocabulary loads at startup (`app/services/state.py`); after re-ingesting data, restart the
 backend. Tests disable rate limits and RxNav calls via env in `tests/conftest.py`.
 
 OCR: synthetic test prescriptions via `app/core/ocr/synthetic.py` (DejaVu fonts in the image).
-Vision-LLM OCR is optional and off by default (`OCR_ENGINE=vision_llm`, see ADR-017).
+Printed or typed prescriptions only (ADR-025): page gate 75, line gate 80 in
+`app/core/ocr/pipeline.py`; no handwriting support and no vision-LLM engine (removed).
 
 Ingestion gotchas: Alembic autogenerate misses CHECK-constraint changes (write those migrations by
 hand with `op.f(name)`; `tests/db/test_constraints.py` catches drift). RxNorm RRF relation rows read

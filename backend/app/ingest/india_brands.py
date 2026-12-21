@@ -16,6 +16,7 @@ import io
 import logging
 import re
 import sys
+import time
 import urllib.error
 from datetime import UTC, datetime
 from pathlib import Path
@@ -93,6 +94,20 @@ def quote_for(text: str, terms: list[str]) -> str:
     return text[max(0, idx - 80) : idx + 120]
 
 
+def _fetch_with_retry(url: str, attempts: int = 3) -> str:
+    """Pharmacy sites time out now and then: retry those, but not a definite answer like 404."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return page_text(url)
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt == attempts:
+                raise
+            time.sleep(5 * attempt)
+    raise AssertionError("unreachable")
+
+
 def verify() -> int:
     rows = list(csv.DictReader(INPUT.open(newline="", encoding="utf-8")))
     out: list[dict[str, str]] = []
@@ -100,7 +115,7 @@ def verify() -> int:
     for row in rows:
         terms = [t.strip() for t in row["page_terms"].split("|") if t.strip()]
         try:
-            text = page_text(row["source_url"])
+            text = _fetch_with_retry(row["source_url"])
             missing = [t for t in terms if t.lower() not in text.lower()]
             if row["brand"].split()[0].lower() not in text.lower():
                 missing.append(f"brand:{row['brand']}")

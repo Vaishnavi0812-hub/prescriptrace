@@ -2,16 +2,25 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { AddToRound } from "../components/AddToRound";
+import { CaseSheet } from "../components/CaseSheet";
 import { InteractionMap } from "../components/charts/InteractionMap";
 import { SeverityOverview } from "../components/charts/SeverityOverview";
 import { FindingCard, type Detail } from "../components/FindingCard";
+import { GivingChecklist } from "../components/GivingChecklist";
+import { MessagePanel } from "../components/MessagePanel";
 import { RecallSection } from "../components/RecallSection";
+import { FinishReview } from "../components/ReviewControls";
 import { SharePanel } from "../components/SharePanel";
 import { Icon } from "../components/Severity";
 import { Skeleton } from "../components/Skeleton";
-import { ApiError, type CheckResponse, type Finding } from "../lib/api";
-import { useMedications } from "../lib/medications";
+import { ApiError, type CheckResponse, type Finding, type PatientSummary } from "../lib/api";
+import { linkOf } from "../lib/existing";
+import { useMedications, type Med } from "../lib/medications";
+import { missingFields } from "../lib/patient";
 import { useOfflineInfo } from "../lib/offline/store";
+import { checkKey } from "../lib/review";
+import { useRole } from "../lib/role";
 import { findSame, saveCheck, useSavedChecks } from "../lib/saved";
 import { checkItems, useCheck } from "../lib/useCheck";
 
@@ -48,7 +57,7 @@ function OfflineBanner({ offline }: { offline: NonNullable<CheckResponse["offlin
       {offline.context_ignored && <p className="font-semibold">{t("offline.contextIgnored")}</p>}
       <p className="text-sm font-medium">{t("offline.notChecked")}</p>
       <ul className="list-disc pl-5 text-sm">
-        {(["recalls", "notes", "context", "minor"] as const).map((k) => (
+        {(["recalls", "notes", "context", "minor"] as const).filter((k) => k !== "context" || !offline.context_checked).map((k) => (
           <li key={k}>{t(`offline.notCheckedItems.${k}`)}</li>
         ))}
       </ul>
@@ -156,12 +165,52 @@ function ComparePanel({
   );
 }
 
+/** What this check covered for the patient, and any "just in case" assumption it made. */
+function PatientSummaryCard({ patient }: { patient: PatientSummary }) {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="patient-summary" className="rounded-xl border border-sand bg-surface p-4 text-sm">
+      <h2 id="patient-summary" className="mb-1 font-semibold">
+        {t("patient.summaryTitle")}
+      </h2>
+      {patient.checked_for.length > 0 ? (
+        <p>{t("patient.checkedFor", { list: patient.checked_for.join("; ") })}</p>
+      ) : (
+        <p className="text-muted">{t("patient.checkedNothing")}</p>
+      )}
+      {patient.egfr_note && <p className="mt-1">{patient.egfr_note}</p>}
+      {patient.assumptions.map((a) => (
+        <p key={a} className="mt-1 font-medium text-sev-major-ink">
+          {a}
+        </p>
+      ))}
+      <p className="mt-2 text-muted">{t("patient.summaryNote")}</p>
+    </section>
+  );
+}
+
+/** How many warnings one prescription alone would not show (new medicine + one already taken). */
+function ExistingNote({ findings, meds }: { findings: Finding[]; meds: Med[] }) {
+  const { t } = useTranslation();
+  if (!meds.some((m) => m.existing)) {
+    return meds.length > 1 ? <p className="text-sm text-muted print:hidden">{t("existing.hint")}</p> : null;
+  }
+  const count = findings.filter((f) => linkOf(f, meds) === "new-with-existing").length;
+  return (
+    <p className="flex items-start gap-2 rounded-xl border border-primary bg-primary/5 p-3 text-sm font-medium">
+      <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
+      {count > 0 ? t("existing.count", { count }) : t("existing.none")}
+    </p>
+  );
+}
+
 const isDuplicate = (f: Finding) => f.type === "duplicate_ingredient" || f.type === "duplicate_class";
 
 export default function ResultsPage() {
   const { t } = useTranslation();
   const { meds, context, ready } = useMedications();
   const [detail, setDetail] = useDetail();
+  const role = useRole();
   const offlineInfo = useOfflineInfo();
 
   const [excluded, setExcluded] = useState<string[]>([]); // "compare without" (exploration only)
@@ -172,11 +221,12 @@ export default function ResultsPage() {
   // The full list's result (already cached) for the before/after numbers while comparing.
   const { data: full } = useCheck(allItems, context, ready && comparing);
 
-  if (!ready) {
+  const missing = missingFields(context, true);
+  if (!ready || missing.length > 0) {
     return (
       <section className="space-y-4 py-6 text-center">
-        <p>{t("results.notReady")}</p>
-        <Link to="/" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+        <p>{ready ? t("patient.missing", { fields: missing.map((f) => t(`patient.field.${f}`)).join(", ") }) : t("results.notReady")}</p>
+        <Link to="/check" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
           {t("results.back")}
         </Link>
       </section>
@@ -218,7 +268,7 @@ export default function ResultsPage() {
           >
             {t("common.retry")}
           </button>
-          <Link to="/" className="inline-flex min-h-12 items-center px-2 font-semibold text-primary underline">
+          <Link to="/check" className="inline-flex min-h-12 items-center px-2 font-semibold text-primary underline">
             {t("results.back")}
           </Link>
         </div>
@@ -233,6 +283,11 @@ export default function ResultsPage() {
   const duplicates = data.findings.filter(isDuplicate);
   const s = data.summary;
   const nothingFound = data.findings.length === 0 && data.recalls.flags.length === 0;
+  const review = checkKey(data.findings);
+  const card = (f: Finding) => (
+    <FindingCard key={f.id} finding={f} detail={detail} link={linkOf(f, meds)} review={comparing ? undefined : review} />
+  );
+  const gaps = data.no_interaction_data ?? [];
 
   return (
     <article className="space-y-6 py-4" aria-live="polite">
@@ -289,6 +344,9 @@ export default function ResultsPage() {
       </header>
 
       {data.offline && <OfflineBanner offline={data.offline} />}
+      {!comparing && <ExistingNote findings={data.findings} meds={meds} />}
+      {data.patient && <PatientSummaryCard patient={data.patient} />}
+      {role === "student" && !comparing && <CaseSheet data={data} />}
 
       <div className={`space-y-6 transition-opacity print:hidden ${isFetching ? "opacity-60" : ""}`} aria-busy={isFetching}>
         {allItems.length > 1 && (
@@ -309,7 +367,7 @@ export default function ResultsPage() {
         <section aria-labelledby="attention-h" className="space-y-3">
           <h2 id="attention-h" className="text-xl font-bold">{t("results.attention")}</h2>
           <ul className="space-y-3">
-            {attention.map((f) => <FindingCard key={f.id} finding={f} detail={detail} />)}
+            {attention.map(card)}
           </ul>
         </section>
       )}
@@ -322,7 +380,7 @@ export default function ResultsPage() {
         <section aria-labelledby="dup-h" className="space-y-3">
           <h2 id="dup-h" className="text-xl font-bold">{t("results.duplicates")}</h2>
           <ul className="space-y-3">
-            {duplicates.map((f) => <FindingCard key={f.id} finding={f} detail={detail} />)}
+            {duplicates.map(card)}
           </ul>
         </section>
       )}
@@ -331,7 +389,7 @@ export default function ResultsPage() {
         <section aria-labelledby="worth-h" className="space-y-3">
           <h2 id="worth-h" className="text-xl font-bold">{t("results.worth")}</h2>
           <ul className="space-y-3">
-            {worth.map((f) => <FindingCard key={f.id} finding={f} detail={detail} />)}
+            {worth.map(card)}
           </ul>
         </section>
       )}
@@ -370,18 +428,34 @@ export default function ResultsPage() {
             {t("results.other", { count: other.length })}
           </summary>
           <ul className="space-y-3 border-t border-sand p-3">
-            {other.map((f) => <FindingCard key={f.id} finding={f} detail={detail} />)}
+            {other.map(card)}
           </ul>
         </details>
       )}
 
+      {/* What to do with the warnings: ask the prescriber, record the review (ADR-027). */}
+      {!comparing && data.findings.length > 0 && (
+        <>
+          <MessagePanel key={review} data={data} review={review} />
+          <FinishReview findings={data.findings} review={review} />
+        </>
+      )}
+      {role === "nurse" && !comparing && <AddToRound />}
+      {role === "nurse" && <GivingChecklist />}
+
       {/* (5) "no known issues" — carefully worded */}
-      {(nothingFound || data.no_known_issue_pairs.length > 0) && (
+      {(nothingFound || data.no_known_issue_pairs.length > 0 || gaps.length > 0) && (
         <section className="rounded-xl border border-sand bg-surface p-4">
           {nothingFound && (
             <p className="flex items-center gap-2 font-semibold text-primary">
               <Icon name="check" className="h-5 w-5" />
               {t("results.noKnown")}
+            </p>
+          )}
+          {gaps.length > 0 && (
+            <p className="my-2 rounded-lg border border-accent bg-accent/10 p-3 text-sm">
+              <strong>{t("results.noDataTitle", { names: gaps.map((g) => g.name).join(", ") })}</strong>{" "}
+              {t("results.noDataBody", { count: gaps.length })}
             </p>
           )}
           {data.no_known_issue_pairs.length > 0 && (
@@ -415,7 +489,7 @@ export default function ResultsPage() {
       </details>
 
       <p className="text-sm text-muted">{data.disclaimer}</p>
-      <Link to="/" className="inline-flex min-h-12 items-center font-semibold text-primary underline print:hidden">
+      <Link to="/check" className="inline-flex min-h-12 items-center font-semibold text-primary underline print:hidden">
         {t("results.edit")}
       </Link>
     </article>

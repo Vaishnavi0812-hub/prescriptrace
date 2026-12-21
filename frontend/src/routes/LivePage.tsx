@@ -114,7 +114,7 @@ export default function LivePage() {
         {watched.length === 0 ? (
           <p className="text-sm">
             {t("live.watchEmpty")}{" "}
-            <Link to="/" className="inline-flex min-h-11 items-center font-medium text-primary underline">{t("saved.start")}</Link>
+            <Link to="/check" className="inline-flex min-h-11 items-center font-medium text-primary underline">{t("saved.start")}</Link>
           </p>
         ) : (
           <ul className="flex flex-wrap gap-2">

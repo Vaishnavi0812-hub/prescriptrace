@@ -27,12 +27,18 @@ from app.config import get_settings
 from app.core.insights import Partner
 from app.core.normalise import Normaliser
 from app.core.ocr import ImageError, scan
-from app.core.ocr.vision_llm import VisionUnavailableError
+from app.core.patient import load_conditions
 from app.db import get_session
 from app.models import Dataset, IngestRun
 from app.repo.insights import alert_insights, ingredient_profile
 from app.schemas import api
-from app.services.check_service import ABSENCE_NOTE, DISCLAIMER, SelectionError, run_check
+from app.services.check_service import (
+    ABSENCE_NOTE,
+    DISCLAIMER,
+    SelectionError,
+    check_stock,
+    run_check,
+)
 from app.services.live_alerts import hub, load_alerts
 from app.services.ocr_service import OcrUnavailableError, get_engine
 from app.services.offline_service import get_pack
@@ -121,10 +127,25 @@ def check_medicines(
             else api.Recalls(flags=[], ingredient_summaries=[], checklist=[], coverage_notes=[])
         ),
         no_known_issue_pairs=[list(p) for p in (result.no_known_issue_pairs if result else ())],
+        patient=out.patient,
+        no_interaction_data=[
+            api.Ingredient(rxcui=rx, name=names.get(rx, rx)) for rx in out.no_interaction_data
+        ],
         disclaimer=DISCLAIMER,
         absence_note=ABSENCE_NOTE,
         data_versions=versions,
     )
+
+
+@router.post("/stock/check", response_model=api.StockResponse, tags=["check"])
+@limiter.limit(lambda: settings.rate_limit_check)
+def stock_check(request: Request, body: api.StockRequest, session: SessionDep) -> api.StockResponse:
+    """Shelf stock against official recall and quality alerts (batch and product level)."""
+    try:
+        results = check_stock(session, get_normaliser(), body.items)
+    except SelectionError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return api.StockResponse(results=results, data_versions=_dataset_versions(session))
 
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -150,7 +171,7 @@ def scan_prescription(
         result = scan(data, engine, normaliser)
     except ImageError as exc:
         raise HTTPException(422, "This file could not be read as an image.") from exc
-    except (OcrUnavailableError, VisionUnavailableError) as exc:
+    except OcrUnavailableError as exc:
         raise HTTPException(503, f"Prescription reading is unavailable: {exc}") from exc
     finally:
         del data  # do not keep the image around longer than needed
@@ -311,6 +332,27 @@ def ingredient_profile_view(
         recent_alerts=[api.ProfileAlert(**a) for a in p.recent_alerts],
         sources=versions,
         absence_note=ABSENCE_NOTE,
+    )
+
+
+@router.get("/patient/conditions", response_model=api.ConditionsResponse, tags=["check"])
+def conditions() -> api.ConditionsResponse:
+    """The conditions the patient form offers, grouped. Each maps to VA MED-RT diseases."""
+    cat = load_conditions()
+    return api.ConditionsResponse(
+        groups=[
+            api.ConditionGroupOut(
+                key=key,
+                label=label,
+                conditions=[
+                    api.ConditionOut(key=c.key, label=c.label)
+                    for c in cat.conditions.values()
+                    if c.group == key
+                ],
+            )
+            for key, label in cat.groups
+        ],
+        source="VA MED-RT drug-disease contraindications (via RxClass)",
     )
 
 

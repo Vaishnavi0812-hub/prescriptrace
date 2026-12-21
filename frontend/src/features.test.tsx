@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import type { CheckRequestItem, CheckResponse, Finding } from "./lib/api";
 import { deleteAllSaved } from "./lib/saved";
+import { seedPatient } from "./test/profile";
 
 // ---------------------------------------------------------------- fake API
 
@@ -77,6 +78,7 @@ const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { "Conte
 
 beforeEach(() => {
   sessionStorage.clear();
+  seedPatient();
   localStorage.clear();
   deleteAllSaved();
   requests = [];
@@ -97,7 +99,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function renderApp(path = "/") {
+function renderApp(path = "/check") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>

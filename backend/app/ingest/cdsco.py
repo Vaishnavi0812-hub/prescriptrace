@@ -188,11 +188,26 @@ def split_product(product: str, normaliser: Normaliser) -> tuple[str, str | None
     outside = " ".join(_PAREN.sub(" ", product).split())
     if _NOT_BRAND.match(inside) or not parse(inside).core:
         return outside, None  # "(Vet.)", "(40mg/12.5mg)", "(EC)", "(Lyophilized)"
-    if normaliser.normalise(inside).status == "resolved" and (
-        normaliser.normalise(outside).status != "resolved"
+    # "BRAND (Generic)" when the bracket is a medicine we know and the outside is either unknown
+    # or a known *brand* ("Telma H (Telmisartan ... Hydrochlorothiazide)": once Telma H is in the
+    # brand table it resolves too, so "resolves" alone cannot tell brand from generic).
+    if _resolved(normaliser, inside) and (
+        not _resolved(normaliser, outside) or _is_brand(normaliser, outside)
     ):
         return inside, outside or None  # "AMTAS PRP (Amlodipine and Perindopril Tablets)"
     return outside, inside
+
+
+BRAND_KINDS = ("india_brand", "brand", "product")
+
+
+def _resolved(normaliser: Normaliser, text: str) -> bool:
+    return normaliser.normalise(text).status == "resolved"
+
+
+def _is_brand(normaliser: Normaliser, text: str) -> bool:
+    best = normaliser.normalise(text).best
+    return best is not None and best.kind in BRAND_KINDS
 
 
 def _clean(cell: str | None) -> str:
@@ -360,7 +375,6 @@ def run(session: Session, refresh: bool = False) -> list[str]:
 
     with ingest_run(session, dataset) as stats:
         first_seen = FirstSeen(session, dataset.id)  # before the old rows are deleted
-        session.execute(delete(Recall).where(Recall.dataset_id == dataset.id))
         report: list[list[Any]] = []
         recalls: list[dict[str, Any]] = []
         links: list[tuple[str, dict[str, Any]]] = []
@@ -411,6 +425,9 @@ def run(session: Session, refresh: bool = False) -> list[str]:
             status = "rejected" if problem else "loaded"
             detail = problem or f"{len(records)} records, {kept} unexpired"
             report.append([f.released, f.kind, f.title, pdf_url, status, detail])
+        # Replace the old rows only now, after all downloads and parsing: the rows stay locked
+        # for seconds, not for as long as a slow source takes (live refresh runs this too).
+        session.execute(delete(Recall).where(Recall.dataset_id == dataset.id))
         id_by_rid: dict[str, int] = {}
         for batch in chunks(recalls):
             new_ids = session.scalars(insert(Recall).returning(Recall.id), list(batch)).all()

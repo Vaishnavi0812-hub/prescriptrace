@@ -1,3 +1,5 @@
+import { apiContext } from "./patient";
+
 // Same origin by default: the web server forwards /api to the backend, so the whole app is one
 // website. Set VITE_API_BASE only to call an API hosted elsewhere.
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
@@ -61,7 +63,7 @@ export interface Evidence {
 
 export interface Finding {
   id: string;
-  type: "interaction" | "duplicate_ingredient" | "duplicate_class" | "cumulative" | "context";
+  type: "interaction" | "duplicate_ingredient" | "duplicate_class" | "cumulative" | "context" | "allergy";
   severity: Severity;
   medicines: string[];
   drug_labels: string[];
@@ -150,11 +152,15 @@ export interface CheckResponse {
     coverage_notes: string[];
   };
   no_known_issue_pairs: string[][];
+  /** Ingredients with no interaction record in any dataset (their pairs could not be checked). */
+  no_interaction_data?: { rxcui: string; name: string }[];
+  /** What was checked for this patient (absent offline when the saved data is too old). */
+  patient?: PatientSummary | null;
   disclaimer: string;
   absence_note: string;
   data_versions: { code: string; name: string; version: string | null; licence: string }[];
   /** Set only on a result computed on this device from the offline pack (a partial check). */
-  offline?: { generated_at: string; context_ignored: boolean };
+  offline?: { generated_at: string; context_ignored: boolean; context_checked?: boolean };
 }
 
 export interface CheckRequestItem {
@@ -164,11 +170,45 @@ export interface CheckRequestItem {
   batch?: string;
 }
 
+export interface Allergy {
+  label: string;
+  ingredients: string[]; // RxCUIs
+}
+
+export type YesNoUnknown = "no" | "yes" | "unknown";
+
+/** Patient details. The detailed fields are optional in the type because older saved checks and
+ *  shared links lack them; the form requires them before a check (lib/patient.ts). */
 export interface PatientContext {
   age_group: "child" | "adult" | "older" | null;
   pregnant: boolean;
   renal: boolean;
   hepatic: boolean;
+  /** Medicines the patient is allergic to. */
+  allergies?: Allergy[];
+  no_allergies?: boolean;
+  age_years?: number | null;
+  sex?: "female" | "male" | "other" | null;
+  pregnancy?: YesNoUnknown | null;
+  breastfeeding?: boolean | null;
+  kidney?: YesNoUnknown | null;
+  liver?: YesNoUnknown | null;
+  creatinine_mg_dl?: number | null;
+  conditions?: string[];
+  no_conditions?: boolean;
+}
+
+export interface ConditionGroup {
+  key: string;
+  label: string;
+  conditions: { key: string; label: string }[];
+}
+
+export interface PatientSummary {
+  checked_for: string[];
+  egfr: number | null;
+  egfr_note: string | null;
+  assumptions: string[];
 }
 
 export interface DatasetInfo {
@@ -232,9 +272,26 @@ export const runCheck = (
 ): Promise<CheckResponse> =>
   request("/api/v1/check", {
     method: "POST",
-    body: JSON.stringify({ items, context }),
+    body: JSON.stringify({ items, context: apiContext(context) }),
     signal,
   });
+
+export interface StockResult {
+  id: string;
+  /** False: no batch, or too short to compare without false matches. Never shown as "clear". */
+  batch_checked: boolean;
+  batch_flags: RecallFlag[];
+  product_alerts: number;
+}
+
+export const checkStock = (
+  items: { id: string; selection: { ref: string | null; label: string; ingredients: string[] }; batch: string | null }[],
+  signal?: AbortSignal,
+): Promise<{ results: StockResult[] }> =>
+  request("/api/v1/stock/check", { method: "POST", body: JSON.stringify({ items }), signal });
+
+export const fetchConditions = (signal?: AbortSignal): Promise<{ groups: ConditionGroup[]; source: string }> =>
+  request("/api/v1/patient/conditions", { signal });
 
 export const fetchDatasets = (
   signal?: AbortSignal,
@@ -248,7 +305,8 @@ export interface ScannedLine {
   ocr_confidence: number;
   box: number[];
   likely_medicine: boolean;
-  status: MatchStatus;
+  /** "unreadable": read too unsure to show; no text or match is given, the user types it. */
+  status: MatchStatus | "unreadable";
   normalised: NormalisedLine | null;
   crop_png_b64: string | null;
 }

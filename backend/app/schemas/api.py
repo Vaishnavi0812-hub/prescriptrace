@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_ITEMS = 20
+MAX_STOCK = 100
 TEXT = Field(min_length=1, max_length=120)
 
 
@@ -40,11 +42,50 @@ class CheckItem(Model):
     batch: str | None = Field(default=None, max_length=40, pattern=r"^[A-Za-z0-9 ./_-]*$")
 
 
+class AllergyIn(Model):
+    """An allergy, entered as a medicine the user picked (so it maps to ingredients)."""
+
+    label: str = Field(min_length=1, max_length=120)
+    ingredients: list[str] = Field(min_length=1, max_length=10)
+
+    @field_validator("ingredients")
+    @classmethod
+    def _rxcuis(cls, value: list[str]) -> list[str]:
+        if not all(v.isdigit() and len(v) <= 12 for v in value):
+            raise ValueError("ingredients must be RxCUIs (digits)")
+        return value
+
+
+YesNoUnknown = Literal["no", "yes", "unknown"]
+
+
 class Context(Model):
+    """Clinical facts about the patient. Never names, ID numbers or free text (rule 5).
+
+    Older clients send only age_group/pregnant/renal/hepatic; newer ones send the full profile
+    (age, sex, kidney/liver answers, conditions). "unknown" kidney or liver status is checked as
+    if impaired, and the answer says so."""
+
     age_group: Literal["child", "adult", "older"] | None = None
     pregnant: bool = False
     renal: bool = False
     hepatic: bool = False
+    allergies: list[AllergyIn] = Field(default_factory=list, max_length=10)
+    age_years: int | None = Field(default=None, ge=0, le=125)
+    sex: Literal["female", "male", "other"] | None = None
+    pregnancy: YesNoUnknown | None = None
+    breastfeeding: bool = False
+    kidney: YesNoUnknown | None = None
+    liver: YesNoUnknown | None = None
+    creatinine_mg_dl: float | None = Field(default=None, gt=0, le=25)
+    conditions: list[str] = Field(default_factory=list, max_length=60)
+
+    @field_validator("conditions")
+    @classmethod
+    def _condition_keys(cls, value: list[str]) -> list[str]:
+        if not all(re.fullmatch(r"[a-z0-9_]{1,40}", v) for v in value):
+            raise ValueError("conditions must be condition keys from /patient/conditions")
+        return list(dict.fromkeys(value))
 
 
 class CheckRequest(Model):
@@ -57,6 +98,18 @@ class CheckRequest(Model):
         if len({i.id for i in items}) != len(items):
             raise ValueError("item ids must be unique")
         return items
+
+
+class StockItem(Model):
+    """One pack on the shelf: what it is and its batch. Nothing about any patient."""
+
+    id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_-]+$")
+    selection: Selection
+    batch: str | None = Field(default=None, max_length=40, pattern=r"^[A-Za-z0-9 ./_-]*$")
+
+
+class StockRequest(Model):
+    items: list[StockItem] = Field(min_length=1, max_length=MAX_STOCK)
 
 
 class NormaliseRequest(Model):
@@ -200,6 +253,18 @@ class Recalls(Model):
     coverage_notes: list[str]
 
 
+class StockResult(Model):
+    id: str
+    batch_checked: bool  # False: no batch, or too short to compare without false matches
+    batch_flags: list[RecallFlag]  # official alerts that list this batch
+    product_alerts: int  # alerts for the same product, other batches
+
+
+class StockResponse(Model):
+    results: list[StockResult]
+    data_versions: list[DatasetVersion]
+
+
 class Summary(Model):
     headline: str
     needs_attention: int
@@ -238,6 +303,15 @@ class DatasetVersion(Model):
     licence: str
 
 
+class PatientSummary(Model):
+    """What was checked for this patient, and any assumption made."""
+
+    checked_for: list[str]  # plain phrases: "with asthma", "for older adults", ...
+    egfr: float | None  # from creatinine, CKD-EPI 2021, adults only
+    egfr_note: str | None
+    assumptions: list[str]
+
+
 class CheckResponse(Model):
     summary: Summary
     medicines: list[CheckedMedicine]
@@ -246,9 +320,29 @@ class CheckResponse(Model):
     notes: list[CheckNote]
     recalls: Recalls
     no_known_issue_pairs: list[list[str]]
+    # Ingredients with no interaction record in any dataset: their combinations could not be
+    # checked, so silence about them is not reassurance.
+    no_interaction_data: list[Ingredient] = []
+    patient: PatientSummary | None = None
     disclaimer: str
     absence_note: str
     data_versions: list[DatasetVersion]
+
+
+class ConditionOut(Model):
+    key: str
+    label: str
+
+
+class ConditionGroupOut(Model):
+    key: str
+    label: str
+    conditions: list[ConditionOut]
+
+
+class ConditionsResponse(Model):
+    groups: list[ConditionGroupOut]
+    source: str
 
 
 # ------------------------------------------------------------------ datasets
@@ -289,7 +383,7 @@ class ScannedLine(Model):
     ocr_confidence: float
     box: list[int]
     likely_medicine: bool
-    status: Literal["resolved", "confirm", "unknown"]
+    status: Literal["resolved", "confirm", "unknown", "unreadable"]
     normalised: NormalisedLine | None
     crop_png_b64: str | None
 

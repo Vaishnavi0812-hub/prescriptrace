@@ -215,7 +215,8 @@ def _flag(
         )
         consider = (
             "Consider keeping this pack aside and confirming with the supplier or the drug "
-            "regulator before it is dispensed. Use the checklist below to inspect the pack."
+            "regulator before it is given or dispensed. Use the checklist below to inspect "
+            "the pack."
         )
     elif match == "product":
         title = f"{med.label}: same product listed in a {kind}"

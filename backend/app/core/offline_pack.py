@@ -9,8 +9,11 @@ What goes in (ADR-018):
     dataset records as the online one;
   * rule-group membership with the evidence the engine itself would cite (computed by the
     engine, not re-implemented here), the rule table and the pair wording.
-Not included, and said so on screen: minor/ungraded pairs, label-text mentions, patient-context
-contraindications, label notes, and recalls. Offline results are a partial check.
+  * patient data (ADR-027): MED-RT contraindications for the contexts and conditions the patient
+    form can produce, the condition catalogue, and the allergy rules, so allergies and patient
+    details are checked offline too.
+Not included, and said so on screen: minor/ungraded pairs, label-text mentions, label notes, and
+recalls. Offline results are a partial check.
 """
 
 from __future__ import annotations
@@ -26,9 +29,16 @@ from typing import Any
 
 from app.core.engine import templates
 from app.core.engine.engine import group_memberships, rule_evidence
-from app.core.engine.model import SEVERITY_ORDER, SEVERITY_RANK, InteractionFact, KnowledgeSnapshot
+from app.core.engine.model import (
+    SEVERITY_ORDER,
+    SEVERITY_RANK,
+    ContextFact,
+    InteractionFact,
+    KnowledgeSnapshot,
+)
 from app.core.engine.rules import RuleSet, Text
 from app.core.normalise.vocab import FUZZY_KINDS, Entry
+from app.core.patient import REDUCED_EGFR, load_conditions
 
 PACK_FORMAT = 1
 ALWAYS = {"contraindicated", "major"}
@@ -117,6 +127,7 @@ def build_pack(
         "pairs": pairs,
         "groups": groups,
         "rules": _rules(rules),
+        "patient": _patient(snapshot.context, index),
         "templates": {
             "pair_title": templates.PAIR_TITLE,
             "pair_simple": templates.PAIR_SIMPLE,
@@ -129,16 +140,93 @@ def build_pack(
     return body
 
 
+def _patient(context: list[ContextFact], index: dict[str, int]) -> dict[str, Any]:
+    """Contraindications the patient form can trigger, in the engine's order, plus the condition
+    catalogue and wording. Diseases nobody can select are left out. Optional in the pack format:
+    a pack saved before ADR-027 has no "patient" and the app then says details were not checked."""
+    cat = load_conditions()
+    askable = cat.all_medrt_names()
+    facts = [
+        f
+        for f in context
+        if f.kind == "contraindication"
+        and f.rxcui in index
+        and (f.context in templates.CONTEXT_WHEN or (f.disease or "") in askable)
+    ]
+    return {
+        # [ingredient, context or "disease", MED-RT disease name, text, dataset, record id]
+        "facts": [
+            [
+                index[f.rxcui],
+                "disease" if f.context.startswith("disease:") else f.context,
+                f.disease,
+                f.text,
+                f.dataset,
+                f.source_ref,
+            ]
+            for f in facts
+        ],
+        "context_when": templates.CONTEXT_WHEN,
+        "templates": {
+            "title": templates.CONTEXT_TITLE,
+            "simple": templates.CONTEXT_SIMPLE,
+            "professional": templates.CONTEXT_PROFESSIONAL,
+            "consider": templates.CONTEXT_CONSIDER,
+        },
+        "summary_text": templates.PATIENT_SUMMARY,
+        "reduced_egfr": REDUCED_EGFR,
+        "groups": [
+            {
+                "key": key,
+                "label": label,
+                "conditions": [
+                    {"key": c.key, "label": c.label, "when": c.when, "medrt": list(c.medrt)}
+                    for c in cat.conditions.values()
+                    if c.group == key
+                ],
+            }
+            for key, label in cat.groups
+        ],
+        "breastfeeding": {
+            "when": cat.breastfeeding.when,
+            "medrt": list(cat.breastfeeding.medrt),
+        },
+        "ages": [
+            {"min": a.min, "max": a.max, "when": a.when, "medrt": list(a.medrt)} for a in cat.ages
+        ],
+    }
+
+
 def _text(t: Text) -> dict[str, str]:
     return {"title": t.title, "simple": t.simple, "professional": t.professional,
             "consider": t.consider}  # fmt: skip
 
 
 def _rules(rules: RuleSet) -> dict[str, Any]:
-    ids = [rules.dup_ingredient_id, rules.dup_class_id, *(r.id for r in rules.cumulative)]
+    allergy = rules.allergy
+    ids = [
+        rules.dup_ingredient_id,
+        rules.dup_class_id,
+        *(r.id for r in rules.cumulative),
+        allergy.ingredient_id,
+        allergy.group_id,
+    ]
     return {
         "version": rules.version,
         "evidence": {rid: asdict(rule_evidence(rules, rid)) for rid in ids},
+        "allergy": {
+            "ingredient": {
+                "id": allergy.ingredient_id,
+                "severity": allergy.ingredient_severity,
+                "text": _text(allergy.ingredient_text),
+            },
+            "group": {
+                "id": allergy.group_id,
+                "severity": allergy.group_severity,
+                "text": _text(allergy.group_text),
+                "groups": list(allergy.groups),
+            },
+        },
         "dup_ingredient": {
             "id": rules.dup_ingredient_id,
             "severity": rules.dup_ingredient_severity,

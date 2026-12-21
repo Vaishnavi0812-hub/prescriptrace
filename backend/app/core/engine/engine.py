@@ -26,6 +26,7 @@ from app.core.engine.model import (
     PatientContext,
 )
 from app.core.engine.rules import CumulativeRule, Group, RuleSet, Text, load_rules
+from app.core.patient import PatientCondition
 
 DAILYMED = "https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid={}"
 PROVENANCE_RANK = {"structured": 0, "rule": 1, "label_text": 2}
@@ -66,6 +67,7 @@ class _Engine:
             if not self._merge_into_pair(finding, pairs):
                 extra.append(finding)
         extra += self._context_findings()
+        extra += self._allergy_findings()
         findings = sorted([*pairs.values(), *extra], key=_rank)
         counts: dict[str, int] = defaultdict(int)
         for f in findings:
@@ -327,29 +329,42 @@ class _Engine:
 
     def _context_findings(self) -> list[Finding]:
         active = self.ctx.active()
+        # MED-RT disease name -> the patient condition it belongs to (first one wins).
+        by_disease: dict[str, PatientCondition] = {}
+        for cond in self.ctx.conditions:
+            for disease in cond.medrt:
+                by_disease.setdefault(disease, cond)
         present = {rx: med for med in self.meds for rx in med.ingredients}
         merged: dict[tuple[str, str], Finding] = {}
         for fact in self.kb.context:
             med = present.get(fact.rxcui)
-            if fact.kind != "contraindication" or fact.context not in active or med is None:
+            if fact.kind != "contraindication" or med is None:
+                continue
+            if fact.context.startswith("disease:"):
+                matched = by_disease.get(fact.disease or "")
+                if matched is None:
+                    continue
+                scope, when = matched.key, matched.when
+            elif fact.context in active:
+                scope, when = fact.context, t.CONTEXT_WHEN[fact.context]
+            else:
                 continue
             name = self.kb.names.get(fact.rxcui, fact.rxcui)
-            ctx = t.CONTEXT_LABEL[fact.context]
             evidence = self._evidence(fact.dataset, fact.source_ref, None, fact.text)
-            key = (med.id, f"{fact.rxcui}:{fact.context}")
+            key = (med.id, f"{fact.rxcui}:{scope}")
             if key in merged:  # one card per drug and context, all MED-RT entries as evidence
                 merged[key] = replace(merged[key], evidence=(*merged[key].evidence, evidence))
                 continue
             merged[key] = Finding(
-                id=f"context:{fact.context}:{fact.rxcui}:{med.id}",
+                id=f"context:{scope}:{fact.rxcui}:{med.id}",
                 type="context",
                 severity="contraindicated",
                 medicines=(med.id,),
                 drug_labels=(med.label,),
                 ingredients=(name,),
                 ingredient_ids=(fact.rxcui,),
-                title=t.CONTEXT_TITLE.format(drug=_cap(name), context=ctx),
-                simple=t.CONTEXT_SIMPLE.format(drug=_cap(name), context=ctx),
+                title=t.CONTEXT_TITLE.format(drug=_cap(name), when=when),
+                simple=t.CONTEXT_SIMPLE.format(drug=_cap(name), when=when),
                 professional=t.CONTEXT_PROFESSIONAL.format(detail=fact.text),
                 consider=t.CONTEXT_CONSIDER.format(drug=name),
                 evidence=(evidence,),
@@ -357,6 +372,71 @@ class _Engine:
                 confidence="high",
             )
         return list(merged.values())
+
+    def _allergy_findings(self) -> list[Finding]:
+        """Medicines that contain an allergy ingredient, or share an allergy group with one."""
+        rules = self.rules.allergy
+        out: dict[tuple[str, str, str], Finding] = {}
+        for allergy in self.ctx.allergies:
+            allergic = set(allergy.ingredients)
+            for med in self.meds:
+                for rx in dict.fromkeys(med.ingredients):
+                    key = (med.id, rx, allergy.label)
+                    if key in out:
+                        continue
+                    name = self.kb.names.get(rx, rx)
+                    fmt = {"allergy": allergy.label, "drugs": med.label, "ingredient": name}
+                    if rx in allergic:
+                        evidence = [self._rule_evidence(rules.ingredient_id)]
+                        tx = _texts(rules.ingredient_text, fmt)
+                        severity = rules.ingredient_severity
+                        out[key] = self._allergy_finding(
+                            rules.ingredient_id, severity, tx, med, rx, name, evidence
+                        )
+                        continue
+                    for gkey in rules.groups:
+                        group = self.rules.groups[gkey]
+                        mine = self._group_evidence(rx, group)
+                        theirs = [
+                            e for a in allergy.ingredients for e in self._group_evidence(a, group)
+                        ]
+                        if not mine or not theirs:
+                            continue
+                        tx = _texts(rules.group_text, {**fmt, "group": group.label})
+                        evidence = _unique([*mine, *theirs, self._rule_evidence(rules.group_id)])
+                        out[key] = self._allergy_finding(
+                            rules.group_id, rules.group_severity, tx, med, rx, name, evidence
+                        )
+                        break
+        return list(out.values())
+
+    def _allergy_finding(
+        self,
+        rule_id: str,
+        severity: str,
+        tx: Text,
+        med: Medicine,
+        rx: str,
+        name: str,
+        evidence: list[Evidence],
+    ) -> Finding:
+        return Finding(
+            id=f"allergy:{rule_id}:{rx}:{med.id}",
+            type="allergy",
+            severity=severity,
+            medicines=(med.id,),
+            drug_labels=(med.label,),
+            ingredients=(name,),
+            ingredient_ids=(rx,),
+            title=tx.title,
+            simple=tx.simple,
+            professional=tx.professional,
+            consider=tx.consider,
+            evidence=tuple(evidence),
+            provenance="rule",
+            confidence="high",
+            rule_id=rule_id,
+        )
 
     def _check_notes(self) -> Iterable[CheckNote]:
         active = self.ctx.active()

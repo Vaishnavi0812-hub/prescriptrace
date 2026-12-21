@@ -1,8 +1,9 @@
 # PrescripTrace
 
-A medication **safety and counterfeit-risk checker** for small pharmacies and rural clinics in
-India. Staff type or photograph a list of medicines, confirm what was recognised, optionally add
-patient context (age group, pregnancy, kidney or liver problems), and get **one prioritised,
+A medication **safety and counterfeit-risk checker** for pharmacists, nurses and students in
+small pharmacies and rural clinics in India. Staff type the medicines (or photograph a printed prescription), confirm what was
+recognised, fill in the required patient details (age, sex, pregnancy, breastfeeding, kidney
+and liver, health conditions, allergies), and get **one prioritised,
 plain-language safety summary in under a minute**. Every warning shows the dataset record it
 came from.
 
@@ -14,14 +15,39 @@ came from.
 > numbers against official recall and quality-alert lists (US FDA, India's CDSCO), plus a
 > sourced checklist for inspecting the pack.
 
+## Why use it if a pharmacist already checks?
+
+It is a **second check, not a replacement**. It covers what is hard to do from memory:
+
+| Hard to do by hand | What the app does |
+|---|---|
+| Remember thousands of official batch alerts | Looks up the batch in your hand (CDSCO, US FDA) |
+| Know what another doctor prescribed | Mark medicines "already taking"; warnings between those and today's are labelled |
+| Compare every pair (10 medicines = 45 pairs) | Checks every pair, the same way every time |
+| Match the list to this patient | Age, pregnancy, kidneys, liver, 43 conditions, allergies |
+| Show why, and follow up | A source on every warning, a message for the prescriber, a printed review |
+
+It has **not** been tested in working pharmacies or wards, so we do not claim it reduces errors.
+Each user can record "I knew this / New to me" to see whether it adds anything for them.
+
 ## What it does
+
+- **Three home screens, one per role** (ADR-028, ADR-029). Each opens with the full check (every medicine
+  against the others and against the patient's details); warnings are the same for all. Then:
+  - **Pharmacist, shelf watch:** keep the batches on the shelf in a list (type, scan or paste). It
+    shows which are named in an official alert, expired, expiring soon, or could not be checked.
+  - **Nurse, medicine round:** up to 12 numbered patients, each checked; what is due this round,
+    serious warnings beside the medicine, "mark given", and a handover note. No names are stored.
+  - **Student, case study helper:** the check written up as a sheet (drug classes, problems ranked,
+    numbered references, questions left for the student) to copy or open in Word; three examples.
 
 - **Recognises medicines** as staff write them: Indian brands (Dolo 650, Telma 40), INN/British
   names (paracetamol, frusemide), US names, typos, salts and strengths. Below the confidence
   threshold it never guesses; it asks the user to pick.
-- **Reads printed prescriptions** from a phone photo (Tesseract, on our server). Every line is
-  shown next to its crop and nothing is added without a tap; handwriting is flagged as
-  unreliable.
+- **Reads printed or typed prescriptions only** from a phone photo (Tesseract, on our server).
+  Handwritten prescriptions are not accepted: the user confirms the page is printed, a page that
+  reads badly gets no suggestions, and an unclear line shows only its photo for the user to
+  type. Every line is shown next to its crop and nothing is added without a tap.
 - **Checks** pairwise interactions (DDInter 2.0, MED-RT, FDA label text), duplicated ingredients
   and drug classes, and combination risks from a declarative rule table (bleeding, serotonin,
   QT, sedation, potassium, kidney "triple whammy").
@@ -30,7 +56,7 @@ came from.
 - **Patient context**: MED-RT contraindications (pregnancy, kidney, liver) and quoted
   label sections to check.
 - **Works on cheap phones**: 360 px layouts, 44 px touch targets, WCAG 2.2 AA (axe-audited),
-  installable PWA, **offline checks** from an opt-in 1.4 MB data pack (clearly labelled as
+  installable PWA, **offline checks** (including allergies and patient details) from an opt-in 1.5 MB data pack (clearly labelled as
   partial), print / save as PDF, English plus Hindi and Kannada (machine-translated, marked
   as needing review).
 - **Privacy**: no patient names or IDs are asked for; the medicine list lives only in the
@@ -140,9 +166,8 @@ docker compose restart backend      # reloads the name vocabulary
 (`make <target>` from bash).
 
 **Configuration:** every setting is documented in [.env.example](.env.example) (thresholds,
-rate limits, OCR engine, optional LLM). Secrets go only in `.env`, which is never committed.
-The optional vision-LLM OCR and LLM rephrasing are **off by default**; the app works fully
-without any API key.
+rate limits, optional LLM). Secrets go only in `.env`, which is never committed.
+Optional LLM rephrasing is **off by default**; the app works fully without any API key.
 
 If Docker Desktop says "unable to start", quitting and relaunching it usually fixes it.
 
@@ -150,10 +175,10 @@ If Docker Desktop says "unable to start", quitting and relaunching it usually fi
 
 | | Command | Latest result |
 |---|---|---|
-| Backend (pytest, real Postgres) | `.\scripts\dev.ps1 test-backend` | 276 passed |
-| Frontend (Vitest + Testing Library) | `.\scripts\dev.ps1 test-frontend` | 73 passed |
+| Backend (pytest, real Postgres) | `.\scripts\dev.ps1 test-backend` | 308 passed |
+| Frontend (Vitest + Testing Library) | `.\scripts\dev.ps1 test-frontend` | 117 passed |
 | Lint / types | `.\scripts\dev.ps1 lint` | ruff, mypy (strict), eslint, tsc clean |
-| Accessibility | `python scripts/a11y_audit.py` (app running; host Playwright) | 27 screens, 0 axe WCAG 2.2 AA problems, no JavaScript errors |
+| Accessibility | `python scripts/a11y_audit.py` (app running; host Playwright) | 33 screens, 0 axe WCAG 2.2 AA problems, no JavaScript errors |
 
 CI (GitHub Actions) runs lint, types and tests on an empty database; data-dependent tests skip
 there and run locally against the loaded data.
@@ -168,7 +193,7 @@ Full numbers: [evaluation/results/REPORT.md](evaluation/results/REPORT.md). Meth
 |---|---|
 | Name recognition (222 cases) | Top-1 95.1%, top-3 95.6%; **0 wrong auto-accepts**; 0 of 12 non-medicine lines accepted. Misses are uncurated Indian brands, "HCQ", two combination phrasings. |
 | Interactions vs CRESCENDDI (BNF/ANSM/Micromedex; 4,276 interacting, 3,888 control pairs) | 88% of reference interactions warned; 55% of serious ones at "needs attention" (DDInter often grades them moderate). On negative controls: 1.2% at "needs attention", 14% at "worth checking" or higher. |
-| Prescription reading | Printed pages (6 degradations): 100% of medicine lines found, 96.9% added in one tap, 0 wrong. Handwriting-style **fonts** (not real handwriting, an upper bound): 80.6% found, 0 wrong. |
+| Prescription reading (printed only) | Printed pages (6 degradations): 100% of medicine lines found, 96.1% added in one tap, 0 wrong, 0% refused by the printed-only gate. Handwriting-style **fonts** (much neater than real handwriting): 17.7% refused by the gate, 0 wrong; the rest are caught by the required "printed" confirmation and per-line review. |
 | Speed (server, excluding network) | Search p50 7 ms; check of 5 medicines p50 30 ms, p95 72 ms (7.7 kB gzipped); OCR ~0.7–1.2 s per page. |
 
 ## Data sources and licences
@@ -197,19 +222,38 @@ project as a whole is for non-commercial use**.
 
 - **Coverage is not completeness.** Interactions come from DDInter, MED-RT and FDA labels; many
   real interactions are missing or graded differently from other references (see the
-  evaluation). "No known issues" is always worded as "found in our data".
-- **Indian brands**: only 25 curated brands are recognised by brand name. Others must be entered
-  by generic name; the app asks rather than guesses. A pharmacist should review the brand table.
+  evaluation). "No known issues" is always worded as "found in our data", and a medicine with no
+  interaction record at all is named on the results screen ("its combinations could not be
+  checked").
+- **Indian brands**: 48 curated brands are recognised by brand name, each verified against a
+  fetched source page. Others must be entered by generic name; the app asks rather than guesses.
+  A pharmacist should review the brand table.
+- **Allergies** are checked by ingredient and within four groups (penicillins, cephalosporins,
+  sulfonamide antibiotics, NSAIDs) from FDA/ATC classes. Other cross-reactions (for example
+  penicillin to cephalosporin) are not flagged.
+- **Patient details select sourced warnings; they do not predict reactions.** Conditions are
+  checked against VA MED-RT contraindications (43 conditions; 571 MED-RT diseases in the data).
+  No model was trained to predict how a patient will react: there is no lawful patient outcome
+  data to train on, and a prediction could not cite a source (ADR-026).
+- **No dose checking**: there is no free, trustworthy dose dataset, so doses are not checked.
 - **Indian alerts** come from CDSCO's public alert database (monthly; State lab reports can lag)
-  and are matched by product name and batch text. WHO alerts are not included.
-- **Handwriting** is not reliably read and was not tested on real prescriptions.
-- **Offline checks are partial**: no recalls, label notes, patient context or minor
-  interactions. The screen says so.
+  and are matched by product name and batch text. Only tested samples appear, so an untested bad
+  batch is not on any list. WHO alerts are not included.
+- **US recalls** update live from the openFDA API (last 90 days, every 6 hours); the full
+  history comes from the bulk file at ingest time.
+- **Handwritten prescriptions are not supported.** The confidence gate cannot detect neat
+  handwriting reliably (it refused 17.7% of handwriting-style font lines), so the main safeguard
+  is the user's "printed or typed" confirmation plus checking every line against its photo.
+- **Camera barcode scanning** needs the browser's BarcodeDetector (Chrome on Android, Safari
+  17+); elsewhere the code text can be typed.
+- **Offline checks are partial**: no recalls, label notes, patient context or allergies. The
+  screen says so.
 - **Hindi and Kannada** cover the interface only and are unreviewed machine translations. The
   warnings themselves stay in English.
 - **Reviews done by the AI assistant, not a pharmacist**: the metoclopramide class flag
-  (rejected) and the curated brand table (cross-checked against cited sources). A pharmacist
-  should confirm both before real use.
+  (rejected), the curated brand table (each row checked against its cited source) and the allergy
+  groups. A pharmacist should confirm these before real use.
+- **Not tested with real users** and not a certified medical device.
 
 ## Project layout
 

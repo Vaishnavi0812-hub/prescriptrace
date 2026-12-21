@@ -90,10 +90,37 @@ def main() -> int:
             and js_errors.append(f"console: {m.text}"),
         )
         results["javascript"] = js_errors
+        # Pharmacist home (ADR-028): a listed batch, a short batch, and a pasted stock list.
         page.goto(BASE)
+        page.get_by_role("heading", name="Shelf watch").wait_for()
+        audit(page, "home-pharmacist-empty", results, args.screenshots)
+        page.get_by_text("Paste a stock list").click()
+        page.get_by_label(re.compile("One pack per line")).fill(
+            "Telma 40, K18230707, 05/2099\nDolo 650, ZX99887766, 06/2099\n"
+            "Ecosprin 75, A12, 01/2024\nCrocn, QQ123456, 05/2099"
+        )
+        page.get_by_role("button", name="Add these packs").click()
+        page.get_by_text("This batch is in an official alert").wait_for(timeout=20000)
+        page.get_by_text("Not listed in our alert data").first.wait_for()
+        audit(page, "home-pharmacist", results, args.screenshots)
+
+        # Student home (ADR-029): an example patient to a case study sheet.
+        page.get_by_role("button", name="Student", exact=True).click()
+        page.get_by_role("button", name=re.compile("Man of 68")).click()
+        page.get_by_role("heading", name="3 medicines").wait_for()
+        audit(page, "home-student", results, args.screenshots)
+        page.get_by_role("button", name="Check safety").click(timeout=15000)
+        page.get_by_text("My case study sheet").click(timeout=20000)
+        page.get_by_text(re.compile("Vitamin K Antagonist")).first.wait_for(timeout=20000)
+        audit(page, "results-student", results, args.screenshots)
+
+        page.get_by_role("link", name="Home", exact=True).click()
+        page.get_by_role("button", name="Clear list").click()
+        page.get_by_role("button", name="Nurse", exact=True).click()
+        page.get_by_role("heading", name="Medicine round").wait_for()
         box = page.get_by_role("combobox", name="Add medicine")
         box.wait_for()
-        audit(page, "check-empty", results, args.screenshots)
+        audit(page, "home-nurse-empty", results, args.screenshots)
 
         box.fill("dolo")
         page.get_by_role("listbox").get_by_role("option").first.wait_for()
@@ -101,26 +128,47 @@ def main() -> int:
         page.get_by_role("listbox").get_by_role("option", name="Dolo 650").click()
         for typed, option in (("warf", "warfarin"), ("ecosp", "Ecosprin 75"), ("telma", "Telma 40")):
             box.fill(typed)
-            page.get_by_role("listbox").get_by_role("option", name=option).first.click()
+            # Match the start of the name: "Warf 5" also mentions warfarin in its option text.
+            pick = re.compile(rf"^{re.escape(option)}(?![a-z0-9])")
+            page.get_by_role("listbox").get_by_role("option", name=pick).first.click()
         box.fill("amlodipin")
         box.press("Enter")
         page.get_by_text("Please confirm which medicine this is").wait_for()
         telma = page.locator("li", has_text="Telma 40").first
         telma.get_by_role("button", name="Add batch number (optional)").click()
         telma.get_by_label("Batch number (from the strip or box)").fill("K18230707")
-        page.get_by_text("About the patient (optional)").click()
-        page.get_by_label("Older adult (65+)").check()
+        # Required patient details (ADR-026): an older woman with asthma, kidney status unknown.
+        page.get_by_label("Age (years)").fill("70")
+        page.get_by_role("radio", name="Female").check()
+        page.get_by_role("group", name="Kidney problems?").get_by_role("radio", name="Don't know").check()
+        page.get_by_role("group", name="Liver problems?").get_by_role("radio", name="No", exact=True).check()
+        page.get_by_text("Lungs", exact=True).click()
+        page.get_by_role("checkbox", name="Asthma", exact=True).check()
+        page.get_by_role("checkbox", name="No known medicine allergies").check()
+        # A nurse at the bedside: warfarin is already taken, the rest is new today (ADR-027).
+        warfarin = page.locator("li", has_text="warfarin").first
+        warfarin.get_by_role("button", name="Already taking").click()
         audit(page, "check-list-confirm", results, args.screenshots)
 
         page.locator("li", has_text="amlodipin").get_by_role("button", name="amlodipine").first.click()
         page.get_by_role("button", name="Check safety").click()
-        page.get_by_role("heading", level=1).wait_for(timeout=15000)
+        page.get_by_role("heading", name="Interaction map").wait_for(timeout=15000)
         for summary in page.locator("details > summary").all():  # audit the expanded content too
             summary.click()
+        page.get_by_role("heading", name="Before giving the medicine").wait_for()
+        page.get_by_text("New + already taking").first.wait_for()
+        page.get_by_text("Before giving these medicines").wait_for()  # the nurse's message
+        page.get_by_role("button", name="New to me").first.click()
+        page.get_by_role("button", name="Ask the prescriber").first.click()
         audit(page, "results", results, args.screenshots)
         page.emulate_media(media="print")
         audit(page, "results-print", results, args.screenshots, touch=False)
         page.emulate_media(media="screen")
+        page.get_by_role("button", name="Finish review").click()
+        page.get_by_role("link", name="See your totals").click()
+        page.get_by_role("heading", name="Is this app adding anything?").wait_for()
+        page.get_by_role("button", name="Reset these totals").wait_for()
+        audit(page, "about-usage", results, args.screenshots)
 
         # Interactive results: map selection, compare-without, opt-in save.
         page.goto(f"{BASE}/results")
@@ -137,6 +185,19 @@ def main() -> int:
         page.get_by_role("link", name="Saved on this device").click()
         page.get_by_role("heading", name="Saved checks").wait_for()
         audit(page, "saved", results, args.screenshots)
+
+        # The nurse puts this patient on the round, sets times and marks one medicine as given.
+        page.goto(f"{BASE}/results")
+        page.get_by_role("button", name="Add to my round").click(timeout=20000)
+        card = page.get_by_role("region", name="Patient 1")
+        for time_of_day in ("Morning", "Noon", "Evening", "Night"):  # whatever the clock says now
+            card.get_by_role("group", name="Times for Dolo 650").get_by_role("button", name=time_of_day).click()
+            card.get_by_role("group", name="Times for warfarin").get_by_role("button", name=time_of_day).click()
+        card.get_by_role("button", name="Mark given: Dolo 650").click()
+        card.get_by_text("Has a serious warning. See it first.").first.wait_for(timeout=20000)
+        audit(page, "home-nurse", results, args.screenshots)
+        card.get_by_role("button", name="Change medicines").click()
+        page.get_by_text("You are changing patient 1").wait_for()
 
         page.goto(f"{BASE}/insights")
         page.get_by_text("Alerts in this period").wait_for(timeout=15000)
@@ -196,7 +257,7 @@ def main() -> int:
         # Offline: results computed on the phone from the saved pack.
         context.set_offline(True)
         # In-app navigation (no page load: the dev server has no service worker).
-        page.get_by_role("link", name="PrescripTrace", exact=True).click()
+        page.get_by_role("link", name="Home", exact=True).click()
         # A different list than before, so the (cached) online result is not reused.
         page.get_by_role("button", name="Remove Telma 40").click()
         page.get_by_role("button", name="Check safety").click()
@@ -205,12 +266,16 @@ def main() -> int:
         except Exception:
             page.screenshot(path=ROOT / "data" / "cache" / "offline_failure.png", full_page=True)
             raise
+        # Patient details are checked offline too: this patient is 70 and has asthma.
+        page.get_by_role("heading", name=re.compile("listed as not suitable")).first.wait_for()
         audit(page, "results-offline", results, args.screenshots)
         context.set_offline(False)
 
         page.goto(f"{BASE}/scan")
-        page.get_by_text("Take or choose a photo").wait_for()
+        page.get_by_text("Tick the box above to take or choose a photo.").wait_for()
         audit(page, "scan-start", results, args.screenshots)
+        page.get_by_label("This prescription is printed or typed, not handwritten.").check()
+        page.get_by_text("Take or choose a photo").wait_for()
         if SAMPLE.exists():
             page.get_by_label("Take or choose a photo").set_input_files(str(SAMPLE))
             page.get_by_text("Compare each line with the photo").wait_for(timeout=60000)
@@ -218,7 +283,7 @@ def main() -> int:
         else:
             print(f"scan-results: skipped ({SAMPLE} not found)")
 
-        page.goto(BASE)
+        page.goto(f"{BASE}/check")
         page.get_by_role("combobox", name="Language").select_option("hi")
         page.get_by_text("मशीन से").wait_for()
         audit(page, "check-hindi", results, args.screenshots)

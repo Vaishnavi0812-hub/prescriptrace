@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import rawVectors from "../../../../backend/tests/vectors/offline_engine.json";
 import { checkOffline, type OfflineMedicine, type OfflineResult } from "./engine";
 import { decodePack, type OfflinePack } from "./pack";
+import { buildOfflinePatient, type RequestContext } from "./patient";
+import type { Finding, PatientSummary } from "../api";
 
 /**
  * Shared vectors written by the Python engine (backend/tests/unit/test_offline_pack.py). The
@@ -12,6 +14,12 @@ import { decodePack, type OfflinePack } from "./pack";
 const vectors = rawVectors as unknown as {
   pack: OfflinePack;
   cases: { name: string; medicines: OfflineMedicine[]; expected: OfflineResult }[];
+  patient_cases: {
+    name: string;
+    medicines: OfflineMedicine[];
+    context: RequestContext;
+    expected: { findings: Finding[]; summary: PatientSummary };
+  }[];
 };
 const kb = decodePack(vectors.pack);
 
@@ -24,6 +32,18 @@ describe("offline engine matches the Python engine", () => {
 
   it.each(vectors.cases.map((c) => [c.name, c] as const))("%s", (_, c) => {
     expect(checkOffline(c.medicines, kb)).toEqual(c.expected);
+  });
+});
+
+describe("offline patient checks match the Python engine", () => {
+  it.each(vectors.patient_cases.map((c) => [c.name, c] as const))("%s", (_, c) => {
+    const { patient, summary } = buildOfflinePatient(c.context, vectors.pack.patient!);
+    expect(summary).toEqual(c.expected.summary);
+    expect(checkOffline(c.medicines, kb, patient).findings).toEqual(c.expected.findings);
+  });
+
+  it("refuses a condition the saved data does not know, instead of dropping it", () => {
+    expect(() => buildOfflinePatient({ conditions: ["brand_new"] }, vectors.pack.patient!)).toThrow(/brand_new/);
   });
 });
 

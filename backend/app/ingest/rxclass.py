@@ -21,6 +21,7 @@ from sqlalchemy import delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.core.patient import CI_PREFIX
 from app.core.text import norm
 from app.ingest.common import DatasetInfo, cached_json, chunks, ingest_run, upsert_dataset
 from app.models import ContextNote, DrugClass, Ingredient, IngredientClass, Interaction
@@ -175,13 +176,24 @@ def _upsert_classes(
     }
 
 
+# Generic "allergic to this drug" entries: covered by the allergy check, too vague to show.
+SKIP_DISEASES = {"drug hypersensitivity", "hypersensitivity",
+                 "drug-related side effects and adverse reactions"}  # fmt: skip
+
+
 def _context_notes(session: Session, ds: int, ci_disease: list[tuple[str, str, str]]) -> int:
+    """MED-RT CI_with diseases. Pregnancy/kidney/liver ones keep their own context; every other
+    disease is stored as "disease:<class id>" and matched against the patient's conditions
+    (ADR-026)."""
     session.execute(delete(ContextNote).where(ContextNote.dataset_id == ds))
     rows, seen = [], set()
     for rxcui, cid, cname in ci_disease:
         lowered = cname.lower()
+        if lowered in SKIP_DISEASES:
+            continue
         context = next((c for w, c in CONTEXT_WORDS.items() if w in lowered), None)
-        if context is None or (rxcui, context, cname) in seen:
+        context = context or f"disease:{cid}"
+        if (rxcui, context, cname) in seen:
             continue
         seen.add((rxcui, context, cname))
         rows.append(
@@ -189,7 +201,7 @@ def _context_notes(session: Session, ds: int, ci_disease: list[tuple[str, str, s
                 "ingredient_rxcui": rxcui,
                 "context": context,
                 "kind": "contraindication",
-                "text": f"Listed as contraindicated in: {cname}",
+                "text": f"{CI_PREFIX}{cname}",
                 "dataset_id": ds,
                 "source_ref": f"MED-RT CI_with {cid}",
             }

@@ -185,7 +185,7 @@ implemented and finalised in Stage 10.
   per-device preference in localStorage, not patient data); medicine list in sessionStorage only.
   Verified in a real browser at 360 px: no horizontal overflow, interactive targets ≥44 px.
 
-## ADR-017 Prescription OCR: Tesseract by default, vision-LLM optional
+## ADR-017 Prescription OCR: Tesseract by default, vision-LLM optional (vision-LLM removed by ADR-025)
 - **Context:** Staff photograph prescriptions on cheap phones; many are handwritten. Misread
   names would produce wrong safety results.
 - **Options:** Tesseract (free, runs on our server, private, weak on handwriting); a vision-LLM
@@ -325,3 +325,174 @@ implemented and finalised in Stage 10.
   one-time notice that the browser may send audio to its speech service; text only fills the box.
 - **Consequences:** Browser audit: 27 screens, 0 problems. Camera scanning depends on browser
   support (Chrome on Android, Safari 17+); elsewhere the typed path is shown.
+
+## ADR-024 Closing gaps: allergies, "no data" notes, live US recalls, more brands
+- **Allergies** (patient details): the user picks the allergy as a medicine, so it maps to
+  RxNorm ingredients. Rule table v2 adds `allergy`: same ingredient → contraindicated
+  (`ALLERGY_INGREDIENT`); same group → major (`ALLERGY_GROUP`) for penicillin, cephalosporin,
+  sulfonamide antibacterial and NSAID groups only. Combination ATC codes (J01CR, J01EE) are left
+  out because they also list sulbactam and trimethoprim. Evidence: the class records of both
+  ingredients plus the rule. No penicillin–cephalosporin cross-group flag (low cross-reactivity;
+  it would add noise). Allergies travel in shared links (validated) and saved checks; offline
+  checks ignore them and say so.
+- **"No interaction data"**: ingredients with no interaction record in any dataset are listed
+  in `no_interaction_data` and named on the results screen, so silence about them is not read as
+  safety. Computed on the server from the interaction table and offline from the pack.
+- **Live US recalls**: the live refresh also asks the openFDA enforcement API for reports from
+  the last 90 days and adds only recall numbers we do not have (nothing is changed or deleted;
+  each is stamped first-seen now and pushed like CDSCO alerts). One source failing does not stop
+  the other. The bulk file stays the source of the full history.
+- **More brands**: 22 brands added (48 total), each with a pharmacy-listing source fetched and
+  checked by `india_brands verify`. Rows whose source disappears fail verification and are not
+  loaded (Storvas CV 10 moved to a MediBuddy listing when its Apollo page returned 404).
+- **Two bugs found while adding brands:** (1) the CDSCO "BRAND (Generic)" split treated any
+  name the normaliser recognised as the generic, so once Telma H became a curated brand its alert
+  stored the generic text as the brand; the split now asks whether the recognised name is a brand
+  or an ingredient. (2) The CDSCO loader deleted its old rows before downloading and parsing, so
+  a stalled download in a live refresh held those locks open (seen once: 40 minutes, blocking
+  nothing visible because the delete was uncommitted); the delete now runs just before the
+  inserts. `india_brands verify` retries timeouts (not 404s).
+- **Not done**: a JavaScript barcode decoder for browsers without BarcodeDetector (adding a new
+  third-party package was not approved in this session); dose checks (no trustworthy free dose
+  dataset); recall checks offline (would need a second recall matcher and roughly double the
+  pack).
+
+## ADR-025 Printed or typed prescriptions only (no handwriting)
+- **Context:** handwritten prescriptions are often illegible even to people; a misread medicine
+  name gives a wrong safety answer. The project owner decided the app must not read them.
+- **Decision:** only printed or typed prescriptions are scanned.
+  1. The Scan screen states this, links to typing instead, and the photo button appears only
+     after the user ticks "This prescription is printed or typed, not handwritten."
+  2. Page gate: if the median OCR line confidence is below 75, the server returns no lines at all
+     (`not_printed`); the screen says nothing was read and offers typing.
+  3. Line gate: a line below 80 is returned with no text and no name match (`unreadable`); a
+     possible medicine line keeps only its photo crop and a box to type it; unclear header lines
+     (patient, doctor, clinic) are dropped without a warning. This covers a medicine added by hand
+     to a printed form.
+  4. A name match needs OCR confidence 85 (was 75) to be offered as a one-tap add.
+  5. The optional vision-LLM engine (ADR-017) is removed: its only advantage was handwriting,
+     and its fixed per-line confidence would be refused by the gates anyway.
+- **Evidence (evaluation/eval_ocr.py, synthetic pages):** printed pages had page medians of 94.0+
+  and every printed medicine line scored 84.8+, so the gates refused 0% of printed lines (100%
+  still found, 0 wrong). Handwriting-style fonts: 17.7% refused, 0 wrong. The fonts are far
+  neater than real handwriting and overlap with print, so **confidence alone cannot detect
+  handwriting**; the user's confirmation and per-line photo check remain the main safeguard.
+  The evaluation now pairs lines by raw OCR text (scoring only), because refused lines carry no
+  text; pairing by the returned text had produced false "wrong auto-accept" counts.
+- **Consequences:** handwritten prescriptions must be typed (voice input still works). Real
+  phone photos of printed prescriptions may score lower than synthetic pages; if real use shows
+  printed pages refused, lower the page gate only with new evidence.
+
+## ADR-026 Required, detailed patient profile; no trained outcome model
+- **Context:** the project owner asked for patient details to be required and hospital-level
+  detailed, and suggested training a model on patient details to predict how medicines will react
+  in a particular patient.
+- **Decision (profile):** the Check page now requires: age (years), sex, pregnancy (women 10-55:
+  yes/no/not sure), breastfeeding (women 12-55), kidney problems and liver problems
+  (no/yes/don't know), health conditions (from a list, or "no other known conditions") and
+  allergies (or "no known medicine allergies"). Optional: serum creatinine. "Not sure"/"don't
+  know" is checked as if present (the safer side) and the answer says so. No names, ID numbers,
+  addresses or free text are collected (rule 5), and nothing is collected that the check does not
+  use (weight and height would only matter for dosing, which is not checked).
+- **Data:** VA MED-RT "contraindicated with" diseases were already fetched (RxClass) but only the
+  pregnancy/kidney/liver ones were kept. All are now stored (`context_note.context =
+  "disease:<MED-RT id>"`, migration c4e1d2a7b9f3): 3,323 drug-disease records over 571 diseases
+  for our ingredients. `app/core/patient/conditions.yaml` maps 43 plain-language conditions (8
+  groups) to MED-RT disease names; age bands and breastfeeding map to MED-RT's age and lactation
+  concepts. `tests/db/test_patient_real.py` checks every name exists. Generic "drug
+  hypersensitivity" entries are skipped (the allergy check covers them).
+- **Kidney function:** with creatinine, age and sex (female/male, adults only) the race-free
+  CKD-EPI 2021 equation (Inker et al., NEJM 2021) gives an eGFR; below 60 is checked as reduced
+  kidney function. It is shown with its formula, never used for dosing.
+- **Output:** each match is a "listed as not suitable ..." card citing the MED-RT record; the
+  results page lists what was checked for this patient and any assumption. Wording template fixed
+  ("not suitable during pregnancy", not "for people with pregnancy").
+- **Not done: a trained model.** Predicting how a particular patient will react needs
+  patient-level outcome data (who took what, with which conditions, and what happened). No such
+  data is freely and lawfully available to this project (hospital records need ethics approval
+  and data agreements; MIMIC-style datasets are US ICU data under credentialed licences). Training
+  on invented data would break rule 6, and a model's prediction cannot cite a source record (rule
+  3). A model that tells a pharmacist "this patient will react badly" would also be a medical
+  device needing clinical validation. The profile therefore selects which *sourced* warnings apply;
+  it does not predict outcomes, and the results page says so.
+- **Consequences:** a check takes longer (the form must be completed); offline checks still ignore
+  patient details and say so. Old share links and saved checks open with the profile incomplete,
+  and the user is asked to complete it. Condition labels come from the server in English.
+
+## ADR-027 Roles, already-taking medicines, review record, and patient checks offline
+- **Context:** the project owner raised two objections: the app read as if only pharmacists could
+  use it (nurses give medicines too), and pharmacists already check medicines, so what does it add?
+  Reviewing the app against them also showed a safety gap: offline checks ignored allergies and
+  every patient detail the form requires.
+- **Answer to "what does it add":** it is a second check, not a replacement. It helps where memory
+  and a single prescription cannot: batch numbers in thousands of official alerts, medicines
+  prescribed elsewhere, every pair in a long list, patient-specific contraindications, and a
+  sourced record. The About page says this and also says that it has not been tested in working
+  pharmacies or wards, so no claim is made that it reduces errors.
+- **Decision:**
+  1. **Role** (pharmacist, nurse, student): a per-device display preference. The checks, warnings
+     and severities are identical for every role. Nurses also get a bedside checklist (patient,
+     medicine, dose, route, time, reason, record) that the app states it cannot check for them;
+     students see the sources opened. Warning wording is now "given or dispensed" for everyone.
+  2. **New today / already taking** on each medicine. Warnings joining the two are labelled and
+     counted. Nothing is hidden, reordered or downgraded because of it.
+  3. **Message for the prescriber**, in situation-background-assessment-request order, built from
+     templates and the sourced findings only. It recommends nothing and leaves the patient's name
+     for the user to add outside the app (rule 5).
+  4. **Review record**: per warning, "I knew this / New to me" and what will be done. Answers stay
+     in the tab and appear on the printout. "Finish review" adds four counts (no medicines, no
+     patient details) to totals on the device, so a pilot can measure honestly whether the app
+     tells professionals anything new, instead of us assuming it does.
+  5. **Offline patient checks**: the pack now holds the MED-RT contraindications the form can
+     trigger, the condition list and the allergy rules. The TypeScript port is held to the Python
+     engine by 13 shared patient cases and by 500 random real-data cases (`offline_parity.py`).
+     Packs saved earlier still work and say that patient details were not checked.
+- **Checklist source:** "The nine rights of medication administration: an overview", British
+  Journal of Nursing, 2010 (PubMed 20335899). Its abstract, which is what we read, names the five
+  traditional rights plus documentation and reason; those seven are used.
+- **Still open:** no study with real pharmacists or nurses; no dose checks (no trustworthy free
+  dataset); recalls are not checked offline; 48 Indian brands; Hindi/Kannada need a native
+  speaker; the name evaluation predates the larger brand table.
+
+## ADR-028 A different home screen for each role
+- **Context:** after ADR-027 the role changed only small details; everybody still landed on the same
+  check form. The project owner asked for three dashboards that each solve a practical problem.
+- **Decision:** `/` shows a home screen for the chosen role; the check tool moved to `/check` and is
+  one tap away for everyone. Checks, warnings and severities remain identical for every role.
+  1. **Pharmacist, shelf watch.** Problem: alerts are published after stock has been bought. The
+     batches on the shelf are kept on the device and compared with the alert data by
+     `POST /api/v1/stock/check` (at most 100 packs, stores nothing), again when alerts refresh.
+     States: listed, expired, expiring within 3 months, not checked, not listed. A batch under 5
+     characters, or any batch while offline, is shown as not checked, never as clear. Pasted lines
+     whose name is not recognised with confidence are handed back, not guessed (rule 8).
+  2. **Nurse, medicine round.** Problem: several patients, several medicines, one person. Each
+     patient is a checked list with a number. The nurse copies due times from the order; the app
+     suggests no time or dose. Serious warnings appear beside the medicine that is due. Marks and a
+     handover note help memory; they do not replace the medicine chart, and the screen says so.
+     Data is kept in the browser tab only and has no field for a name or bed (rule 5).
+  3. **Student, practice cases.** Problem: reading lists does not train recognition. Questions are
+     built on each start from a live check of common medicines, so every answer is a current,
+     sourced finding. Minor and ungraded pairs, and medicines without data, are not asked. "Nothing
+     listed" always carries the not-proof-of-safety note (rule 7).
+- **Consequences:** shelf watch and practice need a connection; expiry dates still work offline. The
+  round is lost if the tab closes, which is the price of storing no patient data. There is no
+  shared ward or shop account. None of the three has been tried by working pharmacists or nurses.
+
+## ADR-029 The check on every home screen; a case study sheet instead of the quiz
+- **Context:** ADR-028 moved the check behind a tab. The project owner read that as the main feature
+  having been removed, and asked what a student would do with ten questions. Both were fair.
+- **Decision:** (replaces the "check tool is one tap away" and "student, practice cases" parts of
+  ADR-028)
+  1. Medicines, patient details and "Check safety" are at the top of every role's home screen, as one
+     shared component. The shelf and the medicine round follow, with a link to them at the top. The
+     Check tab is gone; `/check` remains for lists arriving from a photo, pack, profile or round.
+  2. The quiz is removed. Pharmacy and nursing courses ask for case presentations, so the student's
+     result can be opened as a **case study sheet**: patient, medicines with FDA/ATC class, problems
+     ranked by severity with numbered references, and a list of what the student must work out
+     (indication, dose, monitoring, advice, plan). It is built only from the check and its sources and
+     can be copied or downloaded as an HTML page that Word opens. Three example patients are made up
+     and labelled so; their answers come from the normal check.
+- **Found while checking the output:** the badge "Do not combine" also appeared on a single medicine
+  unsuitable for a condition or allergy; it now reads "Not suitable for this patient". MED-RT does not
+  list NSAIDs against peptic ulcer, so no such warning appears; the results page and the sheet now say
+  that a missing warning does not rule out a problem.

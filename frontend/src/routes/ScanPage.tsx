@@ -10,13 +10,17 @@ import { shrinkForUpload } from "../lib/image";
 import { useMedications } from "../lib/medications";
 
 /**
- * Photograph a prescription. Every recognised line is shown next to the part of the photo it
- * came from; nothing is added to the list until the user taps Add (handwriting is often misread).
+ * Photograph a PRINTED or TYPED prescription. Handwritten prescriptions are not accepted
+ * (ADR-025): the user confirms the page is printed before choosing a photo, and the server
+ * returns nothing for a page that reads badly. Every line is shown next to the part of the photo
+ * it came from; nothing is added to the list until the user taps Add.
  */
 export default function ScanPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const inputId = useId();
+  const confirmId = useId();
+  const [printed, setPrinted] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const scan = useMutation({
     mutationFn: async (file: File) => scanPrescription(await shrinkForUpload(file)),
@@ -33,30 +37,60 @@ export default function ScanPage() {
   };
 
   const meds = scan.data?.lines.filter((l) => l.likely_medicine) ?? [];
-  const others = scan.data?.lines.filter((l) => !l.likely_medicine) ?? [];
+  const others = scan.data?.lines.filter((l) => !l.likely_medicine && l.status !== "unreadable") ?? [];
+  const rejected = scan.data?.warnings.includes("not_printed") ?? false;
 
   return (
     <section className="space-y-5 py-4">
       <h1 className="text-2xl font-bold">{t("scan.title")}</h1>
 
+      <div className="flex gap-2 rounded-xl border border-sev-major bg-sev-major/10 p-3 text-sm">
+        <Icon name="alert" className="mt-0.5 h-5 w-5 shrink-0 text-sev-major-ink" />
+        <p>
+          <strong>{t("scan.printedOnlyTitle")}</strong> {t("scan.printedOnlyBody")}{" "}
+          <Link to="/check" className="inline-flex min-h-11 items-center font-medium text-primary underline">
+            {t("scan.typeInstead")}
+          </Link>
+        </p>
+      </div>
+
       {!scan.isPending && (
         <div className="space-y-3">
-          <label
-            htmlFor={inputId}
-            className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-lg font-semibold text-white hover:bg-primary-hover"
-          >
-            {scan.data ? t("scan.again") : t("scan.take")}
+          <label htmlFor={confirmId} className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+            <input
+              id={confirmId}
+              type="checkbox"
+              checked={printed}
+              onChange={(e) => setPrinted(e.target.checked)}
+              className="h-5 w-5 shrink-0 accent-primary"
+            />
+            {t("scan.confirmPrinted")}
           </label>
+          {printed ? (
+            <label
+              htmlFor={inputId}
+              className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 text-lg font-semibold text-white hover:bg-primary-hover"
+            >
+              {scan.data ? t("scan.again") : t("scan.take")}
+            </label>
+          ) : (
+            <p className="flex min-h-14 w-full items-center justify-center rounded-xl border-2 border-dashed border-border-strong px-4 text-center text-muted">
+              {t("scan.confirmFirst")}
+            </p>
+          )}
           <input
             id={inputId}
             type="file"
             accept="image/jpeg,image/png,image/webp"
             capture="environment"
             className="sr-only"
+            aria-label={t("scan.take")}
+            disabled={!printed}
             onChange={(e) => onFile(e.target.files?.[0])}
           />
           {!scan.data && (
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+              <li>{t("scan.tips.printed")}</li>
               <li>{t("scan.tips.flat")}</li>
               <li>{t("scan.tips.light")}</li>
               <li>{t("scan.tips.frame")}</li>
@@ -89,13 +123,28 @@ export default function ScanPage() {
           {scan.data.sends_image_off_device && (
             <p className="rounded-lg bg-sev-moderate/15 p-3 text-sm">{t("scan.offDevice")}</p>
           )}
-          {scan.data.warnings.map((w) => (
-            <p key={w} className="flex gap-2 rounded-lg bg-sev-moderate/15 p-3 text-sm">
-              <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-sev-moderate-ink" />
-              {t(`scan.warnings.${w}`)}
-            </p>
-          ))}
-          <p className="text-sm text-muted">{t("scan.checkEach")}</p>
+          {rejected ? (
+            <div role="alert" className="space-y-3 rounded-xl border border-sev-major bg-sev-major/10 p-4">
+              <p className="flex gap-2 font-semibold">
+                <Icon name="alert" className="mt-0.5 h-5 w-5 shrink-0 text-sev-major-ink" />
+                {t("scan.warnings.not_printed")}
+              </p>
+              <Link
+                to="/check"
+                className="flex min-h-12 items-center justify-center rounded-xl bg-primary px-4 font-semibold text-white hover:bg-primary-hover"
+              >
+                {t("scan.typeInstead")}
+              </Link>
+            </div>
+          ) : (
+            scan.data.warnings.map((w) => (
+              <p key={w} className="flex gap-2 rounded-lg bg-sev-moderate/15 p-3 text-sm">
+                <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-sev-moderate-ink" />
+                {t(`scan.warnings.${w}`)}
+              </p>
+            ))
+          )}
+          {!rejected && <p className="text-sm text-muted">{t("scan.checkEach")}</p>}
 
           {meds.length > 0 && (
             <ul className="space-y-3" aria-label={t("scan.found")}>
@@ -120,7 +169,7 @@ export default function ScanPage() {
 
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/check")}
             className="min-h-14 w-full rounded-xl bg-primary px-4 text-lg font-semibold text-white hover:bg-primary-hover"
           >
             {t("scan.done")}
@@ -128,7 +177,7 @@ export default function ScanPage() {
         </div>
       )}
 
-      <Link to="/" className="inline-flex min-h-11 items-center font-medium text-primary underline">
+      <Link to="/check" className="inline-flex min-h-11 items-center font-medium text-primary underline">
         {t("results.back")}
       </Link>
     </section>
@@ -147,6 +196,7 @@ function ScannedLineCard({ line }: { line: ScannedLine }) {
   const choices = (line.normalised?.candidates ?? []).slice(0, 3);
 
   if (dismissed) return null;
+  if (line.status === "unreadable") return <UnreadableLineCard line={line} onDismiss={() => setDismissed(true)} />;
   const add = (label: string, candidate?: Candidate) => {
     if (candidate) addCandidate(text.trim(), candidate);
     else addTyped(text.trim());
@@ -226,6 +276,62 @@ function ScannedLineCard({ line }: { line: ScannedLine }) {
             onClick={() => setDismissed(true)}
             className="min-h-11 px-1 text-sm text-muted underline"
           >
+            {t("scan.notAMedicine")}
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** A line read too unsurely to show: no guessed text or name, only the photo crop. The user
+ * reads it and types the medicine (the typed name is then checked like any typed entry). */
+function UnreadableLineCard({ line, onDismiss }: { line: ScannedLine; onDismiss: () => void }) {
+  const { t } = useTranslation();
+  const { addTyped } = useMedications();
+  const [text, setText] = useState("");
+  const [added, setAdded] = useState<string | null>(null);
+  const editId = useId();
+  return (
+    <li className="rounded-xl border border-sev-major bg-surface p-3">
+      {line.crop_png_b64 && (
+        <img
+          src={`data:image/png;base64,${line.crop_png_b64}`}
+          alt={t("scan.unreadableAlt")}
+          className="mb-2 max-h-16 w-full rounded border border-sand bg-white object-contain object-left"
+        />
+      )}
+      <p className="flex gap-2 text-sm font-medium text-sev-major-ink">
+        <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+        {t("scan.unreadable")}
+      </p>
+      {added ? (
+        <p className="mt-2 flex items-center gap-2 font-medium text-primary" role="status">
+          <Icon name="check" /> {t("scan.added", { name: added })}
+        </p>
+      ) : (
+        <div className="mt-2 space-y-2">
+          <label htmlFor={editId} className="text-xs text-muted">
+            {t("scan.typeThisLine")}
+          </label>
+          <input
+            id={editId}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className="min-h-11 w-full rounded-lg border border-border-strong px-3"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              addTyped(text.trim());
+              setAdded(text.trim());
+            }}
+            disabled={text.trim().length < 2}
+            className="min-h-11 w-full rounded-lg border border-primary px-3 font-medium text-primary disabled:opacity-50"
+          >
+            {t("scan.addTyped")}
+          </button>
+          <button type="button" onClick={onDismiss} className="min-h-11 px-1 text-sm text-muted underline">
             {t("scan.notAMedicine")}
           </button>
         </div>

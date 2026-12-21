@@ -55,7 +55,7 @@ def test_printed_prescription_lines_are_recognised(normaliser: Normaliser, varia
 def test_header_lines_are_not_medicines_and_are_not_cropped(normaliser: Normaliser) -> None:
     result = scan(render(MEDS), TesseractEngine(), normaliser)
     headers = [line for line in result.lines if not line.likely_medicine]
-    assert any("Patient" in line.text for line in headers)
+    assert any("Reg No" in line.text for line in headers)
     assert all(line.crop_png_b64 is None for line in headers)
     assert all(line.crop_png_b64 for line in result.lines if line.likely_medicine)
 
@@ -63,8 +63,10 @@ def test_header_lines_are_not_medicines_and_are_not_cropped(normaliser: Normalis
 def test_blurry_scan_is_never_auto_accepted(normaliser: Normaliser) -> None:
     result = scan(render(MEDS, blur=2.2, width=800, font_size=20), TesseractEngine(), normaliser)
     for line in result.lines:
-        if line.ocr_confidence < 75:
+        if line.ocr_confidence < 85:
             assert line.status != "resolved", line
+        if line.ocr_confidence < 80:  # too unsure to show: no text, no guessed medicine
+            assert (line.status, line.text, line.normalised) == ("unreadable", "", None), line
 
 
 def test_blank_page_warns(normaliser: Normaliser) -> None:

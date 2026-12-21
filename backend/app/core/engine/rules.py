@@ -56,6 +56,17 @@ class CumulativeRule:
 
 
 @dataclass(frozen=True)
+class AllergyRules:
+    ingredient_id: str
+    ingredient_severity: str
+    ingredient_text: Text
+    group_id: str
+    group_severity: str
+    group_text: Text
+    groups: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class RuleSet:
     version: int
     groups: dict[str, Group]
@@ -66,6 +77,7 @@ class RuleSet:
     dup_class_text: Text
     dup_class_groups: dict[str, str]  # group -> severity
     cumulative: tuple[CumulativeRule, ...]
+    allergy: AllergyRules
 
 
 def _text(raw: dict[str, Any], where: str) -> Text:
@@ -123,6 +135,20 @@ def parse_rules(raw: dict[str, Any]) -> RuleSet:
                 rationale=" ".join(str(spec.get("rationale", "")).split()),
             )
         )
+    al = raw["allergy"]
+    same, grp = al["same_ingredient"], al["same_group"]
+    for g in grp["groups"]:
+        if g not in groups:
+            raise RuleError(f"allergy.same_group: unknown group {g}")
+    allergy = AllergyRules(
+        ingredient_id=same["id"],
+        ingredient_severity=_severity(same["severity"], "allergy.same_ingredient"),
+        ingredient_text=_text(same, "allergy.same_ingredient"),
+        group_id=grp["id"],
+        group_severity=_severity(grp["severity"], "allergy.same_group"),
+        group_text=_text(grp, "allergy.same_group"),
+        groups=tuple(grp["groups"]),
+    )
     return RuleSet(
         version=int(raw["version"]),
         groups=groups,
@@ -133,6 +159,7 @@ def parse_rules(raw: dict[str, Any]) -> RuleSet:
         dup_class_text=_text(dc, "duplicate_class"),
         dup_class_groups=dup_groups,
         cumulative=tuple(cumulative),
+        allergy=allergy,
     )
 
 

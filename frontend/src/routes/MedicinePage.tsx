@@ -81,7 +81,7 @@ function Profile({ rxcui }: { rxcui: string }) {
   const inList = (rx: string) => meds.some((m) => m.picked?.ingredients.includes(rx));
   const addAndGo = (...hits: SearchHit[]) => {
     hits.filter((h) => !inList(h.ingredients[0]!)).forEach((h) => addPicked(h));
-    navigate("/");
+    navigate("/check");
   };
 
   const counts = LEVELS.map((s) => ({ s, n: p.interaction_counts[s] ?? 0 })).filter((x) => x.n > 0);

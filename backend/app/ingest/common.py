@@ -55,6 +55,11 @@ def _http(url: str, method: str = "GET", headers: Mapping[str, str] | None = Non
     return urllib.request.urlopen(req, timeout=120)  # noqa: S310
 
 
+def open_url(url: str) -> Any:
+    """GET a fixed https source (a response to use as a context manager)."""
+    return _http(url)
+
+
 def remote_size(url: str) -> int | None:
     try:
         with _http(url, "HEAD") as resp:

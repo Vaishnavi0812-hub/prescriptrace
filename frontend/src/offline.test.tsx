@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import rawVectors from "../../backend/tests/vectors/offline_engine.json";
 import App from "./App";
 import { removePack } from "./lib/offline/store";
+import { seedPatient } from "./test/profile";
 
 // The pack from the shared engine vectors: warfarin, ibuprofen ("Brufen"), etc.
 const PACK = {
@@ -45,6 +46,7 @@ const json = (body: unknown) =>
 beforeEach(() => {
   online = true;
   sessionStorage.clear();
+  seedPatient();
   vi.stubGlobal("caches", fakeCaches());
   vi.stubGlobal(
     "fetch",
@@ -109,7 +111,7 @@ describe("offline use", () => {
     const user = userEvent.setup();
     await saveOfflineData(user);
     goOffline();
-    renderApp("/");
+    renderApp("/check");
     const box = screen.getByRole("combobox", { name: "Add medicine" });
     await user.type(box, "warf");
     await user.click(await screen.findByRole("option", { name: /Warfarin/ }));
@@ -125,11 +127,47 @@ describe("offline use", () => {
     expect(screen.queryByText("No recall or quality alert for these products in our data.")).toBeNull();
   });
 
+  it("checks allergies and patient details on the phone too", async () => {
+    const user = userEvent.setup();
+    seedPatient({ conditions: ["asthma"], no_conditions: false, no_allergies: false,
+                  allergies: [{ label: "Zerodol-P", ingredients: ["ACE"] }] });
+    await saveOfflineData(user);
+    goOffline();
+    renderApp("/check");
+    const box = screen.getByRole("combobox", { name: "Add medicine" });
+    await user.type(box, "Brufen{Enter}");
+    // The condition list itself comes from the saved data.
+    expect(await screen.findByText("Lungs")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Check safety" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Check safety" }));
+    expect(await screen.findByText("Ibuprofen: listed as not suitable with asthma")).toBeInTheDocument();
+    expect(screen.getByText("Allergy noted: Brufen is in the same group as Zerodol-P")).toBeInTheDocument();
+    expect(screen.queryByText(/They were NOT checked/)).toBeNull();
+    expect(screen.queryByText("Patient details (pregnancy, kidney, liver, age)")).toBeNull();
+  });
+
+  it("says so when the saved data is too old to check patient details", async () => {
+    const user = userEvent.setup();
+    const old: Record<string, unknown> = { ...PACK };
+    delete old.patient; // as in a pack saved before ADR-027
+    vi.mocked(fetch).mockImplementation(async (url) => {
+      if (!online) throw new TypeError("Failed to fetch");
+      return json(String(url).includes("/meta") ? { version: PACK.version, generated_at: PACK.generated_at, download_bytes: 1_400_000, raw_bytes: 1 } : old);
+    });
+    await saveOfflineData(user);
+    goOffline();
+    renderApp("/check");
+    await user.type(screen.getByRole("combobox", { name: "Add medicine" }), "Brufen{Enter}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Check safety" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Check safety" }));
+    expect(await screen.findByText(/They were NOT checked/)).toBeInTheDocument();
+  });
+
   it("never guesses an unclear typed name offline", async () => {
     const user = userEvent.setup();
     await saveOfflineData(user);
     goOffline();
-    renderApp("/");
+    renderApp("/check");
     await user.type(screen.getByRole("combobox", { name: "Add medicine" }), "warf{Enter}");
     expect(await screen.findByText("Please confirm which medicine this is")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check safety" })).toBeDisabled();

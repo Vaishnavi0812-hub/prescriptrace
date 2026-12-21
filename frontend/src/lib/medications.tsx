@@ -11,6 +11,8 @@ import {
 import { normaliseLines, type Candidate, type PatientContext, type SearchHit } from "./api";
 import { offlineNormalise } from "./offline/search";
 import { isNetworkError, loadKnowledge } from "./offline/store";
+import { clearReview } from "./review";
+import { stopEditing } from "./round";
 
 /**
  * The medicine list and patient context. Privacy by default: kept only in this browser tab's
@@ -34,6 +36,8 @@ export interface Med {
   candidates: Candidate[];
   strength: string;
   batch: string;
+  /** The patient already takes this; the others are being given or dispensed now (ADR-027). */
+  existing?: boolean;
 }
 
 interface Store {
@@ -44,7 +48,11 @@ interface Store {
 const KEY = "prescriptrace.session.v1";
 const EMPTY: Store = {
   meds: [],
-  context: { age_group: null, pregnant: false, renal: false, hepatic: false },
+  context: {
+    age_group: null, pregnant: false, renal: false, hepatic: false, allergies: [], no_allergies: false,
+    age_years: null, sex: null, pregnancy: null, breastfeeding: null, kidney: null, liver: null,
+    creatinine_mg_dl: null, conditions: [], no_conditions: false,
+  },
 };
 
 function load(): Store {
@@ -88,9 +96,11 @@ interface MedicationsApi extends Store {
   retry: (id: string) => void;
   remove: (id: string) => void;
   setBatch: (id: string, batch: string) => void;
+  setExisting: (id: string, existing: boolean) => void;
   setContext: (context: PatientContext) => void;
   clear: () => void;
-  restore: (meds: Med[], context: PatientContext) => void; // reopen a saved check
+  /** Reopen a saved, shared or round list. keepIds: round patients keep their medicine ids. */
+  restore: (meds: Med[], context: PatientContext, keepIds?: boolean) => void;
   ready: boolean; // every medicine is confirmed and there is at least one
 }
 
@@ -184,10 +194,17 @@ export function MedicationsProvider({ children }: { children: ReactNode }) {
       },
       remove: (id) => setStore((s) => ({ ...s, meds: s.meds.filter((m) => m.id !== id) })),
       setBatch: (id, batch) => update(id, { batch }),
+      setExisting: (id, existing) => update(id, { existing }),
       setContext: (context) => setStore((s) => ({ ...s, context })),
-      clear: () => setStore(EMPTY),
-      restore: (meds, context) =>
-        setStore({ meds: meds.map((m) => ({ ...m, id: newId() })), context }),
+      clear: () => {
+        clearReview();
+        stopEditing();
+        setStore(EMPTY);
+      },
+      restore: (meds, context, keepIds = false) => {
+        stopEditing(); // the round screen sets the patient again when it is the one opening
+        setStore({ meds: keepIds ? meds : meds.map((m) => ({ ...m, id: newId() })), context });
+      },
       ready: store.meds.length > 0 && store.meds.every((m) => m.status === "resolved" && m.picked),
     }),
     [store, recognise, update],

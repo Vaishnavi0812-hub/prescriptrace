@@ -26,9 +26,10 @@ PAIR_PROFESSIONAL = {
 }
 
 PAIR_CONSIDER = {
-    "contraindicated": "Consider confirming with the prescriber before these are dispensed "
+    "contraindicated": "Consider confirming with the prescriber before these are given or "
+    "dispensed together.",
+    "major": "Consider confirming with the prescriber before these are given or dispensed "
     "together.",
-    "major": "Consider confirming with the prescriber before these are dispensed together.",
     "moderate": "Consider checking with the prescriber whether monitoring or spacing the doses "
     "is needed.",
     "minor": "Usually no action is needed. Mention it if the patient has concerns.",
@@ -49,10 +50,31 @@ CONTEXT_LABEL = {
     "paediatric": "children",
     "geriatric": "older adults",
 }
-CONTEXT_TITLE = "{drug}: listed as not suitable with {context}"
-CONTEXT_SIMPLE = "{drug} is listed as not suitable for people with {context}."
+# Finishes "<medicine> is listed as not suitable ..." (patient conditions bring their own).
+CONTEXT_WHEN = {
+    "pregnancy": "during pregnancy",
+    "renal": "with kidney problems",
+    "hepatic": "with liver problems",
+    "paediatric": "for children",
+    "geriatric": "for older adults",
+}
+CONTEXT_TITLE = "{drug}: listed as not suitable {when}"
+CONTEXT_SIMPLE = "{drug} is listed as not suitable {when}."
 CONTEXT_PROFESSIONAL = "MED-RT contraindication: {detail}."
 CONTEXT_CONSIDER = "Consider confirming with the prescriber whether {drug} is appropriate here."
+
+# What a check says it assumed about the patient (also shipped in the offline pack).
+PATIENT_SUMMARY = {
+    "egfr_not_calculated": "Kidney function was not calculated: the CKD-EPI 2021 equation is for "
+    "adults with sex recorded as female or male.",
+    "egfr": "Estimated kidney function (eGFR) {egfr} mL/min/1.73m² from creatinine {creatinine} "
+    "mg/dL (CKD-EPI 2021).",
+    "pregnancy_unknown": "Pregnancy not known: pregnancy warnings are shown just in case.",
+    "kidney_unknown": "Kidney function not known: kidney warnings are shown just in case.",
+    "egfr_low": "eGFR below {limit}: checked as reduced kidney function.",
+    "liver_unknown": "Liver health not known: liver warnings are shown just in case.",
+    "allergies": "against the allergies entered",
+}
 
 # Phrases that must never appear in any output text (tested over templates and rules.yaml).
 FORBIDDEN_PHRASES = (

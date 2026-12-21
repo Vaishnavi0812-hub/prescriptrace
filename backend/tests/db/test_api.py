@@ -89,6 +89,33 @@ def test_unresolved_items_are_never_guessed(ready: TestClient) -> None:
     assert all("m1" not in f["medicines"] for f in out["findings"])
 
 
+def test_allergy_check_on_real_classes(ready: TestClient) -> None:
+    amoxil = {"label": "Amoxil", "ingredients": ["723"]}  # amoxicillin
+    out = check(ready, {"text": "Ampicillin 500"}, {"text": "Cephalexin 500"}, allergies=[amoxil])
+    allergy = [f for f in out["findings"] if f["type"] == "allergy"]
+    # Ampicillin is a penicillin like amoxicillin; cephalexin is a different group.
+    assert [f["ingredients"] for f in allergy] == [["ampicillin"]]
+    assert allergy[0]["severity"] == "major"
+    assert {e["dataset"] for e in allergy[0]["evidence"]} >= {"rules"}
+    assert len(allergy[0]["evidence"]) >= 3  # class records for both medicines + the rule
+
+    same = check(ready, {"text": "Amoxicillin 500"}, allergies=[amoxil])
+    assert [f["severity"] for f in same["findings"] if f["type"] == "allergy"] == [
+        "contraindicated"
+    ]
+
+    bad = {"items": [{"id": "a", "text": "Dolo 650"}],
+           "context": {"allergies": [{"label": "x", "ingredients": ["999999999"]}]}}  # fmt: skip
+    assert ready.post("/api/v1/check", json=bad).status_code == 422
+
+
+def test_medicines_without_any_interaction_data_are_named(ready: TestClient) -> None:
+    out = check(ready, {"text": "Warfarin 5"}, {"text": "Zinc oxide"})
+    assert [i["name"] for i in out["no_interaction_data"]] == ["zinc oxide"]
+    # Warfarin has many interaction records, so it is not listed.
+    assert check(ready, {"text": "Warfarin 5"}, {"text": "Aspirin 75"})["no_interaction_data"] == []
+
+
 def test_user_selection_is_used(ready: TestClient) -> None:
     pick = ready.post("/api/v1/normalise", json={"lines": ["amlodipin"]}).json()["results"][0]
     best = pick["best"]
@@ -306,3 +333,39 @@ def test_live_stream_starts_with_status(ready: TestClient) -> None:
         lines = response.iter_lines()
         assert next(lines) == "event: status"
         assert next(lines).startswith("data: {")
+
+
+# ------------------------------------------------------------------ shelf stock
+
+
+def stock_item(client: TestClient, item_id: str, name: str, batch: str | None) -> dict[str, Any]:
+    hit = client.get("/api/v1/drugs/search", params={"q": name}).json()["hits"][0]
+    selection = {k: hit[k] for k in ("ref", "label", "ingredients")}
+    return {"id": item_id, "selection": selection, "batch": batch}
+
+
+def test_stock_check_finds_listed_batches_and_says_what_it_could_not_check(
+    ready: TestClient,
+) -> None:
+    items = [
+        stock_item(ready, "listed", "Telma 40", "K18230707"),
+        stock_item(ready, "other", "Telma 40", "ZZ99887766"),
+        stock_item(ready, "short", "Telma 40", "A1"),
+        stock_item(ready, "none", "Dolo 650", None),
+    ]
+    response = ready.post("/api/v1/stock/check", json={"items": items})
+    assert response.status_code == 200, response.text
+    out = {r["id"]: r for r in response.json()["results"]}
+    assert out["listed"]["batch_flags"] and out["listed"]["batch_checked"]
+    assert all(f["evidence"]["record_id"] for f in out["listed"]["batch_flags"])
+    assert out["other"]["batch_flags"] == [] and out["other"]["batch_checked"]
+    assert out["other"]["product_alerts"] > 0  # other batches of the same product were listed
+    assert not out["short"]["batch_checked"] and not out["none"]["batch_checked"]
+
+
+def test_stock_check_rejects_unknown_medicines_and_patient_fields_are_not_part_of_it(
+    ready: TestClient,
+) -> None:
+    bad = {"id": "a", "selection": {"label": "x", "ingredients": ["99999999"]}, "batch": "ABCDE1"}
+    assert ready.post("/api/v1/stock/check", json={"items": [bad]}).status_code == 422
+    assert ready.post("/api/v1/stock/check", json={"items": []}).status_code == 422

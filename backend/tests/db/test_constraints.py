@@ -21,7 +21,9 @@ def _model_in_constraints() -> list[tuple[str, str, set[str]]]:
                 continue
             match = _IN_LIST.search(str(constraint.sqltext))
             if match:
-                values = set(re.findall(r"'([^']*)'", match.group(2)))
+                # Every quoted literal in the constraint (an IN list plus any LIKE pattern),
+                # the same way the database side is read.
+                values = set(re.findall(r"'([^']*)'", str(constraint.sqltext)))
                 found.append((table.name, str(constraint.name), values))
     return found
 

@@ -2,6 +2,7 @@
 
 from app.core.engine.engine import check
 from app.core.engine.model import (
+    Allergy,
     CheckNote,
     CheckResult,
     ClassTag,
@@ -18,6 +19,7 @@ from app.core.engine.model import (
 from app.core.engine.rules import RuleSet, load_rules
 
 __all__ = [
+    "Allergy",
     "CheckNote",
     "CheckResult",
     "ClassTag",

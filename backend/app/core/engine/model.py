@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from app.core.patient import PatientCondition
+
 SEVERITY_ORDER = ("contraindicated", "major", "moderate", "minor", "unknown")
 SEVERITY_RANK = {s: i for i, s in enumerate(SEVERITY_ORDER)}
 ATTENTION = {"contraindicated", "major", "moderate"}
@@ -22,11 +24,22 @@ class Medicine:
 
 
 @dataclass(frozen=True)
+class Allergy:
+    """An allergy the user entered, as a medicine mapped to its ingredients."""
+
+    label: str
+    ingredients: tuple[str, ...]  # RxCUIs
+
+
+@dataclass(frozen=True)
 class PatientContext:
     age_group: str | None = None  # child | adult | older
     pregnant: bool = False
     renal: bool = False
     hepatic: bool = False
+    allergies: tuple[Allergy, ...] = ()
+    # Conditions (and age/breastfeeding) checked against MED-RT "contraindicated with" diseases.
+    conditions: tuple[PatientCondition, ...] = ()
 
     def active(self) -> set[str]:
         out = {c for c, on in (("pregnancy", self.pregnant), ("renal", self.renal),
@@ -74,11 +87,12 @@ class ClassTag:
 @dataclass(frozen=True)
 class ContextFact:
     rxcui: str
-    context: str  # pregnancy | renal | hepatic | paediatric | geriatric
+    context: str  # pregnancy | renal | hepatic | paediatric | geriatric | disease:<MED-RT id>
     kind: str  # contraindication | check_label
     text: str
     dataset: str
     source_ref: str
+    disease: str | None = None  # MED-RT disease name, for disease:<id> contexts
 
 
 @dataclass(frozen=True)
@@ -118,7 +132,9 @@ class Evidence:
 @dataclass(frozen=True)
 class Finding:
     id: str
-    type: str  # interaction | duplicate_ingredient | duplicate_class | cumulative | context
+    type: (
+        str  # interaction | duplicate_ingredient | duplicate_class | cumulative | context | allergy
+    )
     severity: str
     medicines: tuple[str, ...]  # Medicine ids involved
     drug_labels: tuple[str, ...]  # what the user typed/picked

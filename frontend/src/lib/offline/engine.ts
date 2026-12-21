@@ -1,9 +1,10 @@
 import type { Evidence, Finding, Severity } from "../api";
 import { pairKey, type Fact, type Knowledge, type RuleText } from "./pack";
+import type { OfflinePatient } from "./patient";
 
 /**
  * Offline interaction engine: a direct port of backend app/core/engine/engine.py, limited to what
- * the offline pack holds (no label-text mentions, no patient context). Kept in step with the
+ * the offline pack holds (no label-text mentions or label notes). Kept in step with the
  * Python engine by shared test vectors (backend/tests/vectors/offline_engine.json): the same
  * medicines on the same data must give identical findings.
  */
@@ -32,7 +33,7 @@ interface Group {
   members: Map<string, Evidence[]>;
 }
 
-export function checkOffline(meds: OfflineMedicine[], kb: Knowledge): OfflineResult {
+export function checkOffline(meds: OfflineMedicine[], kb: Knowledge, patient?: OfflinePatient): OfflineResult {
   const rules = kb.pack.rules;
   const ruleEvidence = (id: string): Evidence => {
     const ev = rules.evidence[id];
@@ -253,11 +254,118 @@ export function checkOffline(meds: OfflineMedicine[], kb: Knowledge): OfflineRes
     return false;
   }
 
+  // ---------------------------------------------------------------- patient context
+  function contextFindings(p: OfflinePatient): Finding[] {
+    const pack = kb.pack.patient;
+    if (!pack) return [];
+    const byDisease = new Map<string, { key: string; when: string }>(); // first one wins
+    for (const c of p.conditions) {
+      for (const d of c.medrt) if (!byDisease.has(d)) byDisease.set(d, c);
+    }
+    const present = new Map<string, OfflineMedicine>();
+    for (const med of meds) for (const rx of med.ingredients) present.set(rx, med);
+    const merged = new Map<string, Finding>();
+    for (const [index, context, disease, text, dataset, ref] of pack.facts) {
+      const rx = kb.pack.ingredients[index]![0];
+      const med = present.get(rx);
+      if (!med) continue;
+      let scope: string;
+      let when: string;
+      if (context === "disease") {
+        const matched = byDisease.get(disease ?? "");
+        if (!matched) continue;
+        ({ key: scope, when } = matched);
+      } else if (p.active.has(context)) {
+        scope = context;
+        when = pack.context_when[context]!;
+      } else continue;
+      const ev = evidence(dataset, ref, null, text);
+      const key = JSON.stringify([med.id, rx, scope]);
+      const known = merged.get(key);
+      if (known) {
+        known.evidence = [...known.evidence, ev];
+        continue;
+      }
+      const drug = name(rx);
+      merged.set(key, {
+        id: `context:${scope}:${rx}:${med.id}`,
+        type: "context",
+        severity: "contraindicated",
+        medicines: [med.id],
+        drug_labels: [med.label],
+        ingredients: [drug],
+        ingredient_ids: [rx],
+        title: format(pack.templates.title, { drug: cap(drug), when }),
+        simple: format(pack.templates.simple, { drug: cap(drug), when }),
+        professional: format(pack.templates.professional, { detail: text }),
+        consider: format(pack.templates.consider, { drug }),
+        evidence: [ev],
+        provenance: "structured",
+        confidence: "high",
+        rule_id: null,
+        related: [],
+        related_rules: [],
+      });
+    }
+    return [...merged.values()];
+  }
+
+  /** Medicines that contain an allergy ingredient, or share an allergy group with one. */
+  function allergyFindings(p: OfflinePatient): Finding[] {
+    const allergy = rules.allergy;
+    if (!allergy) return [];
+    const out = new Map<string, Finding>();
+    for (const a of p.allergies) {
+      for (const med of meds) {
+        for (const rx of new Set(med.ingredients)) {
+          const key = JSON.stringify([med.id, rx, a.label]);
+          if (out.has(key)) continue;
+          const ingredient = name(rx);
+          const values = { allergy: a.label, drugs: med.label, ingredient };
+          const add = (id: string, severity: Severity, tx: RuleText, ev: Evidence[]) =>
+            out.set(key, {
+              id: `allergy:${id}:${rx}:${med.id}`,
+              type: "allergy",
+              severity,
+              medicines: [med.id],
+              drug_labels: [med.label],
+              ingredients: [ingredient],
+              ingredient_ids: [rx],
+              ...tx,
+              evidence: ev,
+              provenance: "rule",
+              confidence: "high",
+              rule_id: id,
+              related: [],
+              related_rules: [],
+            });
+          if (a.ingredients.includes(rx)) {
+            const r = allergy.ingredient;
+            add(r.id, r.severity, texts(r.text, values), [ruleEvidence(r.id)]);
+            continue;
+          }
+          const r = allergy.group;
+          for (const gkey of r.groups) {
+            const g = group(gkey);
+            const mine = g.members.get(rx) ?? [];
+            const theirs = a.ingredients.flatMap((i) => g.members.get(i) ?? []);
+            if (!mine.length || !theirs.length) continue;
+            add(r.id, r.severity, texts(r.text, { ...values, group: g.label }),
+                uniqueEvidence([...mine, ...theirs, ruleEvidence(r.id)]));
+            break;
+          }
+        }
+      }
+    }
+    return [...out.values()];
+  }
+
   // ---------------------------------------------------------------- run
   const extra = duplicateIngredients();
   for (const finding of [...duplicateClasses(), ...cumulative()]) {
     if (!mergeIntoPair(finding)) extra.push(finding);
   }
+  if (patient) extra.push(...contextFindings(patient), ...allergyFindings(patient));
   const findings = [...pairs.values(), ...extra].sort(compareFindings);
   const counts: Record<string, number> = {};
   for (const f of findings) counts[f.severity] = (counts[f.severity] ?? 0) + 1;
@@ -305,7 +413,7 @@ function sorted2(x: string, y: string): [string, string] {
   return x < y ? [x, y] : [y, x];
 }
 
-function format(template: string, values: Record<string, string>): string {
+export function format(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => {
     const value = values[key];
     if (value === undefined) throw new Error(`missing value for {${key}}`);

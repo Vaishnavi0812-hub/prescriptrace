@@ -5,6 +5,7 @@ import Layout from "./components/Layout";
 import { MedicationsProvider } from "./lib/medications";
 import AboutPage from "./routes/AboutPage";
 import CheckPage from "./routes/CheckPage";
+import HomePage from "./routes/HomePage";
 import InsightsPage from "./routes/InsightsPage";
 import LivePage from "./routes/LivePage";
 import MedicinePage from "./routes/MedicinePage";
@@ -24,7 +25,8 @@ export default function App() {
     <MedicationsProvider>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<CheckPage />} />
+          <Route index element={<HomePage />} />
+          <Route path="check" element={<CheckPage />} />
           <Route path="results" element={<ResultsPage />} />
           <Route path="scan" element={<ScanPage />} />
           <Route path="medicine" element={<MedicinePage />} />

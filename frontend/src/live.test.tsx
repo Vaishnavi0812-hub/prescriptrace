@@ -10,6 +10,7 @@ import { matchAlert, watchlist, type LiveAlert } from "./lib/live";
 import type { Med } from "./lib/medications";
 import { encodeQr } from "./lib/qr";
 import { readShare, shareUrl } from "./lib/share";
+import { COMPLETE_PROFILE, seedPatient } from "./test/profile";
 
 const TELMA: Med = { id: "a", text: "Telma 40", status: "resolved", candidates: [], strength: "", batch: "",
                      picked: { ref: "india_brand:9", label: "Telma 40", ingredients: ["73494"], ingredientNames: ["telmisartan"] } };
@@ -43,7 +44,26 @@ describe("share links", () => {
     expect(back.meds.map((m) => [m.text, m.picked?.ingredients, m.batch])).toEqual([["Telma 40", ["73494"], ""], ["Dolo 650", ["161"], "AB1"]]);
     expect(back.context).toBeNull();
     const withCtx = readShare(shareUrl([TELMA], { age_group: "older", pregnant: false, renal: true, hepatic: false }, "x").split("#")[1]!)!;
-    expect(withCtx.context).toEqual({ age_group: "older", pregnant: false, renal: true, hepatic: false });
+    expect(withCtx.context).toMatchObject({ age_group: "older", pregnant: false, renal: true, hepatic: false, allergies: [] });
+  });
+
+  it("carries the detailed patient profile, and rejects a tampered one", () => {
+    const profile = { ...COMPLETE_PROFILE, age_years: 67, sex: "female" as const, kidney: "unknown" as const,
+                      creatinine_mg_dl: 1.4, conditions: ["asthma", "diabetes"], no_conditions: false };
+    const back = readShare(shareUrl([TELMA], profile, "x").split("#")[1]!)!;
+    expect(back.context).toMatchObject({ age_years: 67, sex: "female", kidney: "unknown", creatinine_mg_dl: 1.4,
+                                         conditions: ["asthma", "diabetes"], no_allergies: true });
+    const payload = JSON.parse(atob(shareUrl([TELMA], profile, "x").split("#")[1]!.replace(/-/g, "+").replace(/_/g, "/")));
+    payload.p.cd = ["<script>"];
+    expect(readShare(btoa(JSON.stringify(payload)))).toBeNull();
+  });
+
+  it("carries allergies with the patient details, and rejects bad allergy entries", () => {
+    const ctx = { age_group: null, pregnant: false, renal: false, hepatic: false, allergies: [{ label: "Amoxil", ingredients: ["723"] }] };
+    const back = readShare(shareUrl([TELMA], ctx, "x").split("#")[1]!)!;
+    expect(back.context?.allergies).toEqual([{ label: "Amoxil", ingredients: ["723"] }]);
+    const bad = btoa(JSON.stringify({ v: 1, m: [["Telma 40", null, "Telma 40", ["73494"], [], ""]], c: [null, false, false, false, [["x", ["<script>"]]]] }));
+    expect(readShare(bad)).toBeNull();
   });
 
   it("rejects damaged or tampered links instead of trusting part of them", () => {
@@ -110,6 +130,7 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 
 beforeEach(() => {
   sessionStorage.clear();
+  seedPatient();
   localStorage.clear();
   requests = [];
   vi.stubGlobal("EventSource", FakeEventSource);
@@ -140,7 +161,7 @@ function renderApp(path: string) {
 
 describe("live alert watch", () => {
   it("shows the feed, and a pushed alert that names a saved medicine appears as a match", async () => {
-    sessionStorage.setItem("prescriptrace.session.v1", JSON.stringify({ meds: [TELMA], context: { age_group: null, pregnant: false, renal: false, hepatic: false } }));
+    sessionStorage.setItem("prescriptrace.session.v1", JSON.stringify({ meds: [TELMA], context: COMPLETE_PROFILE }));
     const user = userEvent.setup();
     renderApp("/live");
     expect((await screen.findAllByText("Old Paracetamol alert"))[0]).toBeInTheDocument();

@@ -19,7 +19,7 @@ export default function SharePage() {
       <section className="space-y-3 py-6" role="alert">
         <h1 className="text-xl font-bold">{t("share.invalidTitle")}</h1>
         <p>{t("share.invalid")}</p>
-        <Link to="/" className="inline-flex min-h-11 items-center font-semibold text-primary underline">{t("results.back")}</Link>
+        <Link to="/check" className="inline-flex min-h-11 items-center font-semibold text-primary underline">{t("results.back")}</Link>
       </section>
     );
   }

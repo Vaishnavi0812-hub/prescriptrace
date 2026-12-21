@@ -14,7 +14,7 @@
 # Wording rules (enforced by tests): plain language (~grade 8), never tell anyone to stop or
 # change a medicine; suggest confirming with the prescriber instead.
 
-version: 1
+version: 2
 
 groups:
   nsaid:
@@ -102,6 +102,48 @@ groups:
     label: sedating medicines (opioids, benzodiazepines, other CNS depressants)
     select: ["FLAG:cns_depressant", "EPC:Benzodiazepine", "EPC:Opioid Agonist",
              "ATC:N05BA", "ATC:N05CD", "ATC:N02AA", "ATC:N02AX"]
+  # Allergy groups. Combination ATC codes (J01CR, J01EE) are left out on purpose: they also
+  # list sulbactam and trimethoprim, which are not penicillins or sulfonamides.
+  penicillin:
+    label: penicillin antibiotics
+    select: ["EPC:Penicillin-class Antibacterial", "ATC:J01CA", "ATC:J01CE", "ATC:J01CF"]
+  cephalosporin:
+    label: cephalosporin antibiotics
+    select: ["EPC:Cephalosporin Antibacterial", "ATC:J01DB", "ATC:J01DC", "ATC:J01DD",
+             "ATC:J01DE"]
+  sulfonamide_antibacterial:
+    label: sulfonamide ("sulfa") antibiotics
+    select: ["EPC:Sulfonamide Antibacterial", "EPC:Sulfonamide Antimicrobial", "ATC:J01EB",
+             "ATC:J01EC", "ATC:J01ED"]
+
+allergy:
+  # Allergies the user enters (as medicines, so they map to ingredients). Two checks:
+  # 1. a medicine in the list contains an ingredient the patient is allergic to;
+  # 2. a medicine is in the same group below as an allergy medicine. Only groups where
+  #    allergy to one member is widely treated as a reason to check the others are listed.
+  same_ingredient:
+    id: ALLERGY_INGREDIENT
+    severity: contraindicated
+    title: "Allergy noted: {drugs} contains {ingredient}"
+    simple: >-
+      You noted an allergy to {allergy}. {drugs} contains {ingredient}, the same medicine.
+    professional: >-
+      Documented allergy to {allergy}; {drugs} contains {ingredient}.
+    consider: >-
+      Consider confirming the allergy and this medicine with the prescriber before it is
+      given or dispensed.
+  same_group:
+    id: ALLERGY_GROUP
+    severity: major
+    title: "Allergy noted: {drugs} is in the same group as {allergy}"
+    simple: >-
+      You noted an allergy to {allergy}. {drugs} contains {ingredient}, which is also one of the
+      {group}. People allergic to one medicine in this group can react to others in it.
+    professional: >-
+      Possible cross-sensitivity: {ingredient} and {allergy} are both {group}.
+    consider: >-
+      Consider confirming with the prescriber whether this allergy applies to {ingredient}.
+    groups: [penicillin, cephalosporin, sulfonamide_antibacterial, nsaid]
 
 duplicate_ingredient:
   id: DUP_INGREDIENT

@@ -1,8 +1,11 @@
-"""Choose the OCR engine from settings. Tesseract unless OCR_ENGINE=vision_llm is configured."""
+"""The OCR engine: Tesseract, on our own server (prescription photos never leave it).
+
+Handwritten prescriptions are not supported (ADR-025), so there is no engine choice: an earlier
+optional vision-LLM engine, whose only advantage was handwriting, was removed.
+"""
 
 from __future__ import annotations
 
-from app.config import get_settings
 from app.core.ocr import OcrEngine, TesseractEngine
 
 
@@ -11,11 +14,4 @@ class OcrUnavailableError(RuntimeError):
 
 
 def get_engine() -> OcrEngine:
-    settings = get_settings()
-    if settings.ocr_engine == "tesseract":
-        return TesseractEngine()
-    if settings.ocr_engine == "vision_llm":
-        from app.core.ocr.vision_llm import VisionLLMEngine
-
-        return VisionLLMEngine.from_settings(settings)
-    raise OcrUnavailableError(f"unknown OCR_ENGINE {settings.ocr_engine!r}")
+    return TesseractEngine()

@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 
 from app.core.engine import (
+    Allergy,
     ClassTag,
     ContextFact,
     DatasetMeta,
@@ -40,6 +41,9 @@ N = {
     "MET": "metformin",
     "DIA": "diazepam",
     "MOR": "morphine",
+    "AMX": "amoxicillin",
+    "AMP": "ampicillin",
+    "CLV": "clavulanate",
 }
 
 
@@ -79,6 +83,8 @@ CLASSES = {
     "SPI": [epc("Aldosterone Antagonist")],
     "DIA": [epc("Benzodiazepine"), flag("cns_depressant")],
     "MOR": [epc("Opioid Agonist"), flag("cns_depressant")],
+    "AMX": [epc("Penicillin-class Antibacterial"), atc("J01CA")],
+    "AMP": [atc("J01CA")],  # ATC only: still in the penicillin group
 }
 
 
@@ -346,9 +352,60 @@ def test_no_output_text_tells_anyone_to_stop_or_change_therapy(phrase: str) -> N
     from app.core.engine import templates
 
     rules = load_rules()
-    texts = [rules.dup_ingredient_text, rules.dup_class_text, *(r.text for r in rules.cumulative)]
+    al = rules.allergy
+    texts = [
+        rules.dup_ingredient_text,
+        rules.dup_class_text,
+        al.ingredient_text,
+        al.group_text,
+        *(r.text for r in rules.cumulative),
+    ]
     corpus = " ".join(
         [v for t in texts for v in (t.title, t.simple, t.professional, t.consider)]
         + [str(v) for k, v in vars(templates).items() if k.isupper() and k != "FORBIDDEN_PHRASES"]
     ).lower()
     assert phrase not in corpus
+
+
+# ------------------------------------------------------------------ allergies
+
+
+def test_allergy_same_ingredient_inside_a_combination() -> None:
+    augmentin = m("1", "Augmentin", ("AMX", "CLV"))
+    r = run(augmentin, ctx=PatientContext(allergies=(Allergy("Amoxil", ("AMX",)),)))
+    [f] = by_type(r, "allergy")
+    assert (f.severity, f.rule_id, f.ingredients) == (
+        "contraindicated",
+        "ALLERGY_INGREDIENT",
+        ("amoxicillin",),
+    )
+    assert "Amoxil" in f.simple and f.evidence
+
+
+def test_allergy_same_group_cites_both_class_records() -> None:
+    r = run(
+        m("1", "Ampicillin 500", ("AMP",)),
+        ctx=PatientContext(allergies=(Allergy("Amoxil", ("AMX",)),)),
+    )
+    [f] = by_type(r, "allergy")
+    assert (f.severity, f.rule_id) == ("major", "ALLERGY_GROUP")
+    assert "penicillin antibiotics" in f.simple
+    records = " ".join(e.record_id for e in f.evidence)
+    assert "ampicillin" in records and "amoxicillin" in records and "ALLERGY_GROUP" in records
+
+
+def test_no_allergy_finding_without_an_allergy_or_for_unrelated_medicines() -> None:
+    assert not by_type(run(m("1", "Amoxil", ("AMX",))), "allergy")
+    peni = PatientContext(allergies=(Allergy("Amoxil", ("AMX",)),))
+    assert not by_type(
+        run(m("1", "Dolo 650", ("PCM",)), m("2", "Brufen", ("IB",)), ctx=peni), "allergy"
+    )
+    # Clavulanate is not a penicillin, so a clavulanate "allergy" says nothing about amoxicillin.
+    clav = PatientContext(allergies=(Allergy("clavulanate", ("CLV",)),))
+    assert not by_type(run(m("1", "Amoxil", ("AMX",)), ctx=clav), "allergy")
+
+
+def test_nsaid_allergy_flags_another_nsaid() -> None:
+    ctx = PatientContext(allergies=(Allergy("Brufen", ("IB",)),))
+    [f] = by_type(run(m("1", "Hifenac", ("ACE",)), ctx=ctx), "allergy")
+    assert f.rule_id == "ALLERGY_GROUP" and "NSAID" in f.simple

@@ -1,5 +1,6 @@
-"""Live alert watch: re-check CDSCO's official alert database on a schedule and push new alerts
-to every open app (Server-Sent Events).
+"""Live alert watch: re-check the official sources on a schedule (CDSCO's alert database for
+India, the openFDA enforcement API for the US) and push new alerts to every open app
+(Server-Sent Events).
 
 Only alerts that appear in the official source after we last looked are announced (see
 `FirstSeen`). Matching against a user's medicines happens on their device, so the server never
@@ -12,7 +13,7 @@ import asyncio
 import json
 import logging
 import threading
-from collections.abc import AsyncIterator, Iterable
+from collections.abc import AsyncIterator, Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -22,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import _session_factory
-from app.ingest import cdsco
+from app.ingest import cdsco, openfda_recalls
 from app.models import Dataset, Ingredient, Recall, RecallLink
 
 log = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ NEW_FOR = timedelta(days=7)  # an alert counts as "new" in the feed for a week
 
 @dataclass
 class LiveStatus:
-    source: str = "CDSCO alert database (cdscoonline.gov.in)"
+    source: str = "CDSCO alert database (India) and openFDA enforcement reports (US)"
     checking: bool = False
     last_check_at: str | None = None
     last_new: int | None = None
@@ -79,34 +80,59 @@ class Hub:
         return len(self._subscribers)
 
     def refresh(self) -> list[dict[str, Any]]:
-        """Re-load CDSCO alerts now and announce the new ones. Runs in a worker thread; returns
-        the new alerts (empty if another refresh is already running)."""
+        """Re-check every source now and announce the new alerts. Runs in a worker thread;
+        returns the new alerts (empty if another refresh is already running). One source
+        failing does not stop the others."""
         if not self._lock.acquire(blocking=False):
             return []
         try:
             self.status.checking = True
             self.status.last_error = None
             self.publish("status", asdict(self.status))
-            session = _session_factory()()
-            try:
-                new_ids = cdsco.run(session)
-                alerts = load_alerts(session, record_ids=new_ids)
-            finally:
-                session.close()
+            alerts: list[dict[str, Any]] = []
+            failed: list[str] = []
+            for code, name, run in SOURCES:
+                session = _session_factory()()
+                try:
+                    new_ids = run(session)
+                    found = load_alerts(session, record_ids=new_ids, dataset_code=code)
+                except Exception as exc:  # network down, source changed: report it, keep serving
+                    log.warning("live refresh from %s failed: %s", name, exc)
+                    session.rollback()
+                    failed.append(name)
+                    continue
+                finally:
+                    session.close()
+                alerts.extend(found)
+                for alert in found:
+                    self.publish("alert", alert)
             self.status.last_new = len(alerts)
-            for alert in alerts:
-                self.publish("alert", alert)
+            if failed:
+                self.status.last_error = (
+                    f"Could not reach: {', '.join(failed)}. The other sources were checked. "
+                    "Will retry."
+                )
             return alerts
-        except Exception as exc:  # network down, source changed: report it, keep serving
-            log.warning("live alert refresh failed: %s", exc)
-            self.status.last_error = "The official alert source could not be reached. Will retry."
-            return []
         finally:
             self.status.checking = False
             self.status.last_check_at = datetime.now(UTC).isoformat(timespec="seconds")
             self.publish("status", asdict(self.status))
             self._lock.release()
 
+
+def _cdsco(session: Session) -> list[str]:
+    return cdsco.run(session)
+
+
+def _openfda(session: Session) -> list[str]:
+    return openfda_recalls.add_recent(session, openfda_recalls.fetch_recent())
+
+
+# (dataset code, name for messages, refresh function returning new record ids)
+SOURCES: tuple[tuple[str, str, Callable[[Session], list[str]]], ...] = (
+    ("cdsco_alerts", "CDSCO", _cdsco),
+    (openfda_recalls.INFO.code, "openFDA", _openfda),
+)
 
 hub = Hub()
 
@@ -135,11 +161,12 @@ def load_alerts(
     session: Session,
     *,
     record_ids: Iterable[str] | None = None,
+    dataset_code: str = "cdsco_alerts",
     region: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, Any]]:
     """Current (unexpired) alerts as plain dicts, newest first: first seen by us, then report
-    date. With `record_ids`, just those CDSCO records (the ones a refresh found)."""
+    date. With `record_ids`, just those records of `dataset_code` (the ones a refresh found)."""
     this_month = datetime.now(UTC).date().replace(day=1)
     query = select(Recall).where(or_(Recall.expires_on.is_(None), Recall.expires_on >= this_month))
     if record_ids is not None:
@@ -147,7 +174,7 @@ def load_alerts(
         if not ids:
             return []
         query = query.join(Dataset, Dataset.id == Recall.dataset_id).where(
-            Dataset.code == "cdsco_alerts", Recall.source_record_id.in_(ids)
+            Dataset.code == dataset_code, Recall.source_record_id.in_(ids)
         )
     if region:
         query = query.where(Recall.region == region)

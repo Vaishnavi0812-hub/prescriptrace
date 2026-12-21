@@ -1,4 +1,4 @@
-import type { ChecklistItem, Evidence, Severity } from "../api";
+import type { ChecklistItem, ConditionGroup, Evidence, Severity } from "../api";
 
 /** The offline pack as served by GET /api/v1/offline-pack (see backend app/core/offline_pack.py). */
 
@@ -11,6 +11,33 @@ export interface RuleText {
 
 /** [dataset index, severity index, record id, URL after the dataset's prefix, quote?] */
 export type PackFact = [number, number, string, string | null, string?];
+
+interface When {
+  when: string;
+  medrt: string[];
+}
+
+/** Contraindications, condition catalogue and wording for the patient checks (ADR-027). */
+export interface PatientPack {
+  /** [ingredient index, context or "disease", MED-RT disease name, text, dataset, record id] */
+  facts: [number, string, string | null, string, string, string][];
+  context_when: Record<string, string>;
+  templates: RuleText;
+  summary_text: Record<
+    | "egfr_not_calculated"
+    | "egfr"
+    | "pregnancy_unknown"
+    | "kidney_unknown"
+    | "egfr_low"
+    | "liver_unknown"
+    | "allergies",
+    string
+  >;
+  reduced_egfr: number;
+  groups: (Omit<ConditionGroup, "conditions"> & { conditions: ({ key: string; label: string } & When)[] })[];
+  breastfeeding: When;
+  ages: ({ min: number; max: number } & When)[];
+}
 
 export interface OfflinePack {
   format: number;
@@ -30,8 +57,14 @@ export interface OfflinePack {
   names: [string, string, number[], string][];
   pairs: [number, number, PackFact[]][];
   groups: Record<string, { label: string; members: [number, Evidence[]][] }>;
+  /** Absent from packs saved before ADR-027: the app then says patient details were not checked. */
+  patient?: PatientPack;
   rules: {
     version: number;
+    allergy?: {
+      ingredient: { id: string; severity: Severity; text: RuleText };
+      group: { id: string; severity: Severity; text: RuleText; groups: string[] };
+    };
     evidence: Record<string, Evidence>;
     dup_ingredient: { id: string; severity: Severity; text: RuleText };
     dup_class: { id: string; text: RuleText; groups: [string, Severity][] };

@@ -8,7 +8,7 @@ import { Icon } from "./Severity";
 /** One medicine in the list: what it contains, strength, optional batch, or "please confirm". */
 export function MedicineCard({ med }: { med: Med }) {
   const { t } = useTranslation();
-  const { remove, choose, retry, setBatch } = useMedications();
+  const { remove, choose, retry, setBatch, setExisting } = useMedications();
   const [showBatch, setShowBatch] = useState(Boolean(med.batch));
   const batchId = useId();
 
@@ -82,6 +82,26 @@ export function MedicineCard({ med }: { med: Med }) {
           >
             {t("common.retry")}
           </button>
+        </div>
+      )}
+
+      {med.status === "resolved" && (
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("existing.label", { name: med.text })}>
+          {([false, true] as const).map((existing) => (
+            <button
+              key={String(existing)}
+              type="button"
+              aria-pressed={Boolean(med.existing) === existing}
+              onClick={() => setExisting(med.id, existing)}
+              className={`min-h-11 rounded-lg border px-3 text-sm ${
+                Boolean(med.existing) === existing
+                  ? "border-primary bg-primary/10 font-semibold text-primary"
+                  : "border-border-strong"
+              }`}
+            >
+              {t(existing ? "existing.taking" : "existing.new")}
+            </button>
+          ))}
         </div>
       )}
 

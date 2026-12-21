@@ -1,0 +1,235 @@
+# Patient conditions the app checks (ADR-026). Each maps to VA MED-RT disease concepts: a medicine
+# whose MED-RT entry says "contraindicated with" one of those diseases gets a warning, citing the
+# MED-RT record. Names must match MED-RT exactly (tests/db/test_patient_real.py checks they exist).
+#
+#   label:  what the form shows (plain words)
+#   when:   finishes "<medicine> is listed as not suitable ..."
+#   medrt:  MED-RT disease names
+#
+# Pregnancy, kidney and liver problems are separate questions on the form (they also drive label
+# notes); breastfeeding and age map to MED-RT concepts under `derived`, never asked as conditions.
+
+version: 1
+
+groups:
+  - key: heart
+    label: Heart and blood vessels
+    conditions:
+      - key: heart_failure
+        label: Heart failure
+        when: with heart failure
+        medrt: ["Heart Failure", "Shock, Cardiogenic"]
+      - key: heart_attack
+        label: Heart attack (now or in the past)
+        when: after a heart attack
+        medrt: ["Myocardial Infarction"]
+      - key: angina
+        label: Angina or coronary artery disease
+        when: with angina or coronary artery disease
+        medrt: ["Angina Pectoris", "Coronary Disease", "Coronary Artery Disease"]
+      - key: rhythm
+        label: Irregular heartbeat, slow heartbeat or heart block
+        when: with an irregular or slow heartbeat
+        medrt: ["Arrhythmias, Cardiac", "Heart Block", "Atrioventricular Block",
+                "Sick Sinus Syndrome", "Bradycardia", "Long QT Syndrome"]
+      - key: valve
+        label: Narrowed heart valve or thickened heart muscle
+        when: with a narrowed heart valve or thickened heart muscle
+        medrt: ["Aortic Valve Stenosis", "Cardiomyopathy, Hypertrophic"]
+      - key: high_bp
+        label: High blood pressure
+        when: with high blood pressure
+        medrt: ["Hypertension", "Pheochromocytoma"]
+      - key: low_bp
+        label: Low blood pressure
+        when: with low blood pressure
+        medrt: ["Hypotension"]
+      - key: stroke
+        label: Stroke or mini-stroke (TIA)
+        when: after a stroke or mini-stroke
+        medrt: ["Stroke", "Ischemic Attack, Transient", "Cerebral Hemorrhage",
+                "Intracranial Hemorrhages"]
+      - key: clots
+        label: Blood clots (in the leg or lung)
+        when: with blood clots
+        medrt: ["Thromboembolism", "Venous Thrombosis", "Pulmonary Embolism", "Thrombophlebitis"]
+
+  - key: blood
+    label: Blood
+    conditions:
+      - key: bleeding
+        label: Bleeding problem or recent serious bleeding
+        when: with a bleeding problem
+        medrt: ["Hemorrhagic Disorders", "Hemorrhage", "Blood Coagulation Disorders",
+                "Gastrointestinal Hemorrhage", "Uterine Hemorrhage"]
+      - key: low_platelets
+        label: Low platelets
+        when: with low platelets
+        medrt: ["Thrombocytopenia"]
+      - key: low_white_cells
+        label: Low white blood cells or bone marrow problems
+        when: with low white blood cells or bone marrow problems
+        medrt: ["Neutropenia", "Agranulocytosis", "Bone Marrow Diseases"]
+      - key: g6pd
+        label: G6PD deficiency
+        when: with G6PD deficiency
+        medrt: ["Glucosephosphate Dehydrogenase Deficiency"]
+      - key: porphyria
+        label: Porphyria
+        when: with porphyria
+        medrt: ["Porphyrias"]
+
+  - key: lungs
+    label: Lungs
+    conditions:
+      - key: asthma
+        label: Asthma
+        when: with asthma
+        medrt: ["Asthma", "Status Asthmaticus", "Bronchial Hyperreactivity"]
+      - key: copd
+        label: COPD or breathing failure
+        when: with COPD or breathing failure
+        medrt: ["Pulmonary Disease, Chronic Obstructive", "Respiratory Insufficiency"]
+      - key: tb
+        label: Tuberculosis (TB)
+        when: with tuberculosis
+        medrt: ["Tuberculosis"]
+
+  - key: gut
+    label: Stomach and bowel
+    conditions:
+      - key: ulcer
+        label: Stomach or duodenal ulcer
+        when: with a stomach ulcer
+        medrt: ["Peptic Ulcer"]
+      - key: bowel_block
+        label: Bowel blockage
+        when: with a bowel blockage
+        medrt: ["Intestinal Obstruction", "Intestinal Pseudo-Obstruction", "Megacolon, Toxic"]
+      - key: ibd
+        label: Ulcerative colitis or Crohn's disease
+        when: with ulcerative colitis or Crohn's disease
+        medrt: ["Colitis, Ulcerative", "Crohn Disease", "Inflammatory Bowel Diseases"]
+      - key: pancreatitis
+        label: Pancreatitis
+        when: with pancreatitis
+        medrt: ["Pancreatitis"]
+      - key: hepatitis
+        label: Hepatitis (liver inflammation)
+        when: with hepatitis
+        medrt: ["Hepatitis"]
+
+  - key: brain
+    label: Brain, nerves and mental health
+    conditions:
+      - key: seizures
+        label: Epilepsy or seizures
+        when: with epilepsy or seizures
+        medrt: ["Seizures", "Epilepsy"]
+      - key: myasthenia
+        label: Myasthenia gravis
+        when: with myasthenia gravis
+        medrt: ["Myasthenia Gravis"]
+      - key: parkinson
+        label: Parkinson's disease
+        when: with Parkinson's disease
+        medrt: ["Parkinson Disease"]
+      - key: depression
+        label: Depression
+        when: with depression
+        medrt: ["Depression", "Depressive Disorder"]
+      - key: psychosis
+        label: Psychosis or schizophrenia
+        when: with psychosis
+        medrt: ["Psychotic Disorders"]
+      - key: alcohol
+        label: Alcohol dependence
+        when: with alcohol dependence
+        medrt: ["Alcoholism"]
+
+  - key: hormones
+    label: Hormones and metabolism
+    conditions:
+      - key: diabetes
+        label: Diabetes
+        when: with diabetes
+        medrt: ["Diabetes Mellitus", "Diabetes Mellitus, Type 1", "Diabetes Mellitus, Type 2"]
+      - key: thyroid_high
+        label: Overactive thyroid
+        when: with an overactive thyroid
+        medrt: ["Hyperthyroidism", "Thyrotoxicosis"]
+      - key: gout
+        label: Gout
+        when: with gout
+        medrt: ["Gout"]
+      - key: obesity
+        label: Obesity
+        when: with obesity
+        medrt: ["Obesity"]
+
+  - key: salts
+    label: Body salts and fluids (from blood tests)
+    conditions:
+      - key: high_potassium
+        label: High potassium
+        when: with high potassium
+        medrt: ["Hyperkalemia"]
+      - key: low_potassium
+        label: Low potassium
+        when: with low potassium
+        medrt: ["Hypokalemia"]
+      - key: low_sodium
+        label: Low sodium
+        when: with low sodium
+        medrt: ["Hyponatremia"]
+      - key: calcium
+        label: High or low calcium
+        when: with abnormal calcium levels
+        medrt: ["Hypercalcemia", "Hypocalcemia"]
+      - key: dehydration
+        label: Dehydration
+        when: with dehydration
+        medrt: ["Dehydration"]
+
+  - key: other
+    label: Eyes, urine and other
+    conditions:
+      - key: glaucoma
+        label: Glaucoma
+        when: with glaucoma
+        medrt: ["Glaucoma", "Glaucoma, Angle-Closure"]
+      - key: prostate
+        label: Enlarged prostate or trouble passing urine
+        when: with an enlarged prostate or trouble passing urine
+        medrt: ["Prostatic Hyperplasia", "Urinary Retention", "Urinary Bladder Neck Obstruction"]
+      - key: no_urine
+        label: Not passing urine (anuria)
+        when: when no urine is being passed
+        medrt: ["Anuria"]
+      - key: hormone_cancer
+        label: Breast or hormone-sensitive cancer
+        when: with breast or hormone-sensitive cancer
+        medrt: ["Breast Neoplasms", "Neoplasms, Hormone-Dependent"]
+      - key: infection
+        label: Active serious infection (including fungal or shingles)
+        when: with an active serious infection
+        medrt: ["Infections", "Mycoses", "Herpes Zoster"]
+      - key: lupus
+        label: Lupus (SLE)
+        when: with lupus
+        medrt: ["Lupus Erythematosus, Systemic"]
+
+# Not asked as conditions: set from other answers on the form.
+derived:
+  breastfeeding:
+    when: while breastfeeding
+    medrt: ["Lactation", "Breast Feeding"]
+  # Ages in whole years (inclusive). MED-RT age concepts follow MeSH: infant under 2,
+  # preschool child 2-5, child 2-12, adolescent 13-18, aged 65+.
+  ages:
+    - {min: 0, max: 0, when: "for newborns", medrt: ["Infant, Newborn"]}
+    - {min: 0, max: 1, when: "for infants", medrt: ["Infant"]}
+    - {min: 2, max: 5, when: "for young children", medrt: ["Child, Preschool"]}
+    - {min: 2, max: 12, when: "for children", medrt: ["Child"]}
+    - {min: 13, max: 18, when: "for teenagers", medrt: ["Adolescent"]}
+    - {min: 65, max: 130, when: "for older adults", medrt: ["Aged"]}

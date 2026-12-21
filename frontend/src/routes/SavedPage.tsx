@@ -27,7 +27,7 @@ export default function SavedPage() {
       {saved.length === 0 ? (
         <div className="space-y-2 rounded-xl border border-sand bg-surface p-4">
           <p>{t("saved.empty")}</p>
-          <Link to="/" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+          <Link to="/check" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
             {t("saved.start")}
           </Link>
         </div>

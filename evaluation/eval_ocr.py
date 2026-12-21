@@ -76,6 +76,20 @@ VARIANTS: dict[str, dict[str, Any]] = {
 }
 
 
+class _Recording:
+    """Wraps the OCR engine and keeps its last raw lines (for pairing in the evaluation)."""
+
+    def __init__(self, inner: Any) -> None:
+        self.inner = inner
+        self.name = inner.name
+        self.sends_image_off_device = inner.sends_image_off_device
+        self.last: list[Any] = []
+
+    def recognise(self, prepared: Any) -> list[Any]:
+        self.last = list(self.inner.recognise(prepared))
+        return self.last
+
+
 def run() -> dict[str, Any]:
     s = session()
     try:
@@ -94,7 +108,7 @@ def run() -> dict[str, Any]:
         confirm_min=settings.normalise_confirm_min,
         external=None,
     )
-    engine = get_engine()
+    engine = _Recording(get_engine())
     rng = random.Random(SEED)  # noqa: S311 - reproducible test pages
 
     per_variant: dict[str, dict[str, Any]] = {}
@@ -117,7 +131,10 @@ def run() -> dict[str, Any]:
                 **opts,
             )
             started = time.perf_counter()
-            result = scan(image, engine, normaliser)
+            result = scan(image, engine, normaliser)  # type: ignore[arg-type]
+            # Refused lines carry no text in the result (by design), so pair reference lines
+            # with OCR lines using the raw OCR text, recorded here for scoring only.
+            raw = {tuple(line.box): line.text for line in engine.last}
             millis.append((time.perf_counter() - started) * 1000)
             used: set[int] = set()
             for i, (text, expected) in enumerate(chosen, 1):
@@ -125,11 +142,19 @@ def run() -> dict[str, Any]:
                 want = frozenset(to_rx[n] for n in expected.split("+"))
                 # The OCR line closest to this prescription line.
                 scored = [
-                    (Levenshtein.normalized_distance(truth.lower(), ln.text.lower()), k)
+                    (
+                        Levenshtein.normalized_distance(
+                            truth.lower(), (ln.text or raw.get(tuple(ln.box), "")).lower()
+                        ),
+                        k,
+                    )
                     for k, ln in enumerate(result.lines)
                     if k not in used
                 ]
-                if not scored:
+                if "not_printed" in result.warnings:
+                    # The whole page was refused: nothing is offered, the user types the list.
+                    outcome, cer = "refused", 1.0
+                elif not scored:
                     outcome, cer = "missed", 1.0
                 else:
                     cer, k = min(scored)
@@ -138,7 +163,9 @@ def run() -> dict[str, Any]:
                     norm = line.normalised
                     cands = [frozenset(c.ingredients) for c in (norm.candidates if norm else [])]
                     best = frozenset(norm.best.ingredients) if norm and norm.best else None
-                    if not line.likely_medicine:
+                    if line.status == "unreadable":
+                        outcome = "refused"  # only the crop is shown; the user types it
+                    elif not line.likely_medicine:
                         outcome = "missed"  # shown only under "other text"
                     elif line.status == "resolved":
                         outcome = "auto_correct" if best == want else "wrong_auto_accept"
@@ -161,6 +188,7 @@ def run() -> dict[str, Any]:
             "found_correct_pct": pct(outcomes["auto_correct"] + outcomes["confirm_correct"], n),
             "wrong_auto_accept": outcomes["wrong_auto_accept"],
             "missed_pct": pct(outcomes["missed"], n),
+            "refused_pct": pct(outcomes["refused"], n),
             "median_cer": round(sorted(cers)[len(cers) // 2], 3),
             "false_medicine_lines": false_medicine_lines,
             "page_time": summary_ms(millis),
@@ -175,11 +203,12 @@ def run() -> dict[str, Any]:
             "found_correct_pct": pct(c["auto_correct"] + c["confirm_correct"], len(rows)),
             "wrong_auto_accept": c["wrong_auto_accept"],
             "missed_pct": pct(c["missed"], len(rows)),
+            "refused_pct": pct(c["refused"], len(rows)),
         }
 
     missed: dict[str, list[str]] = defaultdict(list)
     for r in all_lines:
-        if r["outcome"] != "auto_correct" and r["outcome"] != "confirm_correct":
+        if r["outcome"] not in ("auto_correct", "confirm_correct", "refused"):
             missed[r["variant"]].append(f"{r['truth']} ({r['outcome']}, CER {r['cer']})")
     return {
         "engine": engine.name,
@@ -188,7 +217,11 @@ def run() -> dict[str, Any]:
         "handwriting_style": group("handwriting_style"),
         "by_variant": per_variant,
         "not_found_examples": {k: v[:8] for k, v in missed.items()},
-        "note": "handwriting_style uses handwriting fonts, not real handwriting: an upper bound.",
+        "note": (
+            "handwriting_style uses handwriting fonts, not real handwriting: an upper bound. "
+            "Handwritten prescriptions are not supported (ADR-025); 'refused' = the line or page "
+            "was withheld by the printed-only gate (desired for handwriting, a cost for print)."
+        ),
     }
 
 

@@ -73,7 +73,8 @@ class ContextNote(Base):
     __tablename__ = "context_note"
     __table_args__ = (
         CheckConstraint(
-            "context IN ('pregnancy', 'renal', 'hepatic', 'paediatric', 'geriatric')",
+            "context IN ('pregnancy', 'renal', 'hepatic', 'paediatric', 'geriatric') "
+            "OR context LIKE 'disease:%'",  # MED-RT disease contraindications (ADR-026)
             name="context_valid",
         ),
         CheckConstraint("kind IN ('contraindication', 'check_label')", name="kind_valid"),
@@ -81,7 +82,7 @@ class ContextNote(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     ingredient_rxcui: Mapped[str] = mapped_column(ForeignKey("ingredient.rxcui"), index=True)
-    context: Mapped[str] = mapped_column(String(16))
+    context: Mapped[str] = mapped_column(String(40))
     kind: Mapped[str] = mapped_column(String(24))
     text: Mapped[str] = mapped_column(Text)
     dataset_id: Mapped[int] = mapped_column(ForeignKey("dataset.id"))

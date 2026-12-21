@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useMedications } from "../lib/medications";
+import { hasPatientDetails } from "../lib/patient";
 import { encodeQr, qrSvgPath } from "../lib/qr";
 import { shareUrl } from "../lib/share";
 import { Icon } from "./Severity";
@@ -14,7 +15,7 @@ export function SharePanel() {
   const [open, setOpen] = useState(false);
   const [withContext, setWithContext] = useState(false);
   const [copied, setCopied] = useState(false);
-  const hasContext = Boolean(context.age_group || context.pregnant || context.renal || context.hepatic);
+  const hasContext = hasPatientDetails(context);
   const url = useMemo(() => shareUrl(meds, withContext ? context : null), [meds, context, withContext]);
   const qr = useMemo(() => (open ? qrSvgPath(encodeQr(url)) : null), [open, url]);
 

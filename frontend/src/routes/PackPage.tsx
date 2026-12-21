@@ -8,6 +8,8 @@ import { RecallSection } from "../components/RecallSection";
 import { Icon } from "../components/Severity";
 import { ApiError, runCheck, type SearchHit } from "../lib/api";
 import { useMedications } from "../lib/medications";
+import { useRole } from "../lib/role";
+import { addStock } from "../lib/stock";
 import { expiryStatus, parsePackCode, type PackCode } from "../lib/packcode";
 
 // The browser's built-in barcode reader (Chrome/Edge on Android and desktop, Safari 17+).
@@ -23,6 +25,7 @@ const FORMATS = ["data_matrix", "qr_code", "code_128", "ean_13", "gs1_databar"];
 export default function PackPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const role = useRole();
   const { meds, addPicked, setBatch } = useMedications();
   const [code, setCode] = useState<PackCode | null>(null);
   const [typed, setTyped] = useState("");
@@ -136,11 +139,17 @@ export default function PackPage() {
               : t("pack.noBatch")}
           </p>
           <RecallSection recalls={check.data.recalls} />
+          {role === "pharmacist" && batch.trim() && (
+            <button type="button" onClick={() => { addStock(medicine, batch, expiry); navigate("/"); }}
+                    className="min-h-12 w-full rounded-xl border-2 border-primary px-4 font-semibold text-primary">
+              {t("stock.addScanned")}
+            </button>
+          )}
           <button type="button" onClick={() => {
                     const existing = meds.find((m) => m.picked?.ref === medicine.ref && m.picked?.label === medicine.label);
                     if (existing) setBatch(existing.id, batch.trim());
                     else addPicked(medicine, batch.trim());
-                    navigate("/");
+                    navigate("/check");
                   }}
                   className="min-h-11 font-medium text-primary underline">
             {t("pack.addToList")}

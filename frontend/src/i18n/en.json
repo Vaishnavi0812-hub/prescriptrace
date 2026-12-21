@@ -18,7 +18,7 @@
     "contains": "Contains: {{names}}",
     "noMatches": "No matching medicine. Press Add to use what you typed.",
     "searchOffline": "Suggestions are unavailable (no connection). You can still press Add.",
-    "scan": "Scan prescription",
+    "scan": "Scan a printed prescription",
     "comingSoon": "coming soon",
     "empty": "No medicines yet. Add each medicine the patient takes.",
     "listTitle_one": "{{count}} medicine",
@@ -65,7 +65,11 @@
     "conditions": "Conditions",
     "pregnant": "Pregnant",
     "renal": "Kidney problems",
-    "hepatic": "Liver problems"
+    "hepatic": "Liver problems",
+    "allergies": "Allergies",
+    "allergyHint": "Add any medicine the patient is allergic to. We check the list for the same medicine and for close relatives, such as other penicillins.",
+    "addAllergy": "Add an allergy (medicine name)",
+    "removeAllergy": "Remove allergy: {{name}}"
   },
   "contextName": {
     "pregnancy": "pregnancy",
@@ -83,7 +87,8 @@
     "serious": "Serious alert",
     "warning": "Alert",
     "info": "For information",
-    "none": "No known issues"
+    "none": "No known issues",
+    "unsuitable": "Not suitable for this patient"
   },
   "results": {
     "notReady": "Add and confirm at least one medicine first.",
@@ -126,7 +131,10 @@
       "medium": "Based on label text or a rule; reviewed automatically.",
       "low": "Based only on label wording; lower confidence."
     },
-    "notesHelp": "Quoted from the official label. Tap a line to read it."
+    "notesHelp": "Quoted from the official label. Tap a line to read it.",
+    "noDataTitle": "No interaction data for: {{names}}.",
+    "noDataBody_one": "Our datasets have no interaction records for this medicine, so its combinations could not be checked. No warning here does not mean it is safe with the others.",
+    "noDataBody_other": "Our datasets have no interaction records for these medicines, so their combinations could not be checked. No warning here does not mean they are safe with the others."
   },
   "recalls": {
     "title": "Recalls and quality alerts",
@@ -195,13 +203,14 @@
   },
   "notFound": "Page not found",
   "scan": {
-    "title": "Scan a prescription",
+    "title": "Scan a printed prescription",
     "take": "Take or choose a photo",
     "again": "Scan another photo",
     "tips": {
       "flat": "Lay the prescription flat.",
       "light": "Use good light and avoid shadows.",
-      "frame": "Fit the whole page in the photo."
+      "frame": "Fit the whole page in the photo.",
+      "printed": "Use only a printed or typed prescription. If any medicine is handwritten, type it yourself."
     },
     "privacy": "The photo is read on the server and is not stored. No names are kept.",
     "offDevice": "This server uses an external AI service to read photos, so your photo is sent outside this system.",
@@ -211,8 +220,9 @@
     "warnings": {
       "no_text": "No text was found. Try a clearer, closer photo.",
       "low_contrast": "The photo is faint or dark. Try better light.",
-      "handwriting_or_blur": "This looks handwritten or blurry. Handwriting is often misread, so check every line carefully.",
-      "no_medicines_found": "No medicine names were recognised. You can add lines below or type them."
+      "no_medicines_found": "No medicine names were recognised. You can add lines below or type them.",
+      "not_printed": "This photo could not be read clearly. It may be handwritten or blurred, so nothing was read from it. Please type the medicines.",
+      "unreadable_lines": "Some lines could not be read clearly (they may be handwritten). For those, only the photo is shown: please type them."
     },
     "checkEach": "Compare each line with the photo. Nothing is added until you tap Add.",
     "found": "Lines that look like medicines",
@@ -227,7 +237,15 @@
     "otherText_one": "{{count}} other line from the photo",
     "otherText_other": "{{count}} other lines from the photo",
     "done": "Done: back to the medicine list",
-    "possibleMatches": "Not recognised. Possible matches (check carefully):"
+    "possibleMatches": "Not recognised. Possible matches (check carefully):",
+    "printedOnlyTitle": "Printed or typed prescriptions only.",
+    "printedOnlyBody": "Handwritten prescriptions are not accepted: handwriting is easily misread, and a wrong medicine name could give a wrong safety answer.",
+    "typeInstead": "Type the medicines instead",
+    "confirmPrinted": "This prescription is printed or typed, not handwritten.",
+    "confirmFirst": "Tick the box above to take or choose a photo.",
+    "unreadable": "Not read: this line was unclear (it may be handwritten). Read it from the photo and type it, or ask the prescriber.",
+    "unreadableAlt": "Part of the photo that could not be read clearly",
+    "typeThisLine": "Type the medicine on this line"
   },
   "print": {
     "button": "Print or save as PDF",
@@ -237,7 +255,7 @@
   "offline": {
     "title": "Use without internet",
     "what": "Save the interaction data on this phone so you can check medicines without a connection.",
-    "limits": "Offline checks are partial: they cover serious and moderate interactions, duplicates and the combination rules. Recall and quality alerts, label notes, patient details (pregnancy, kidney, liver, age), minor interactions and reading photos need the internet.",
+    "limits": "Offline checks are partial: they cover serious and moderate interactions, duplicates, the combination rules, allergies and patient details. Recall and quality alerts, label notes, minor interactions and reading photos need the internet.",
     "notSetUp": "Not set up on this device.",
     "ready": "Saved on this device. Data from {{date}}.",
     "updateAvailable": "Newer data is available",
@@ -258,7 +276,7 @@
       "context": "Patient details (pregnancy, kidney, liver, age)",
       "minor": "Minor and ungraded interactions"
     },
-    "contextIgnored": "You entered patient details. They were NOT checked offline.",
+    "contextIgnored": "You entered patient details and allergies. They were NOT checked: the offline data on this phone is too old. Update it on the About page.",
     "recheck": "Check again online when you have a connection.",
     "recallsNotChecked": "Not checked: alert lists need the internet. You can still use the checklist below.",
     "setUpHint": "Tip: you can save data for offline checks on the About page.",
@@ -266,13 +284,14 @@
   },
   "nav": {
     "label": "Main sections",
-    "check": "Check",
     "medicines": "Medicines",
     "insights": "Insights",
     "saved": "Saved",
     "savedCount_one": "{{count}} saved check",
     "savedCount_other": "{{count}} saved checks",
-    "live": "Live"
+    "live": "Live",
+    "home": "Home",
+    "pack": "Scan pack"
   },
   "charts": {
     "showChart": "Show chart",
@@ -440,7 +459,7 @@
     "checkNow": "Check for new alerts now",
     "rateLimited": "Please wait a little before checking again.",
     "alreadyRunning": "A check is already running.",
-    "usNote": "Live checks cover India (CDSCO). US recalls update when the data is reloaded.",
+    "usNote": "Live checks cover India (CDSCO alert database) and the US (openFDA reports from the last 90 days).",
     "watchTitle": "Your medicines",
     "privacy": "Alerts are compared with your medicines here on this device. Your list is never sent to the server.",
     "watchEmpty": "Add medicines or save a check to watch them.",
@@ -549,5 +568,290 @@
       "blocked": "Microphone access was blocked. Allow it in the browser settings.",
       "failed": "Could not hear a medicine name. Try again or type it."
     }
+  },
+  "patient": {
+    "title": "Patient details (required)",
+    "why": "Every answer changes what is checked for this patient. If you don't know, choose \"Don't know\": those warnings are then shown just in case.",
+    "privacy": "No names or ID numbers are asked for. These details stay in this browser tab.",
+    "age": "Age (years)",
+    "ageHint": "For a baby under 1 year, enter 0.",
+    "sex": "Sex",
+    "female": "Female",
+    "male": "Male",
+    "other": "Other",
+    "pregnant": "Pregnant?",
+    "breastfeeding": "Breastfeeding?",
+    "no": "No",
+    "yes": "Yes",
+    "notSure": "Not sure",
+    "dontKnow": "Don't know",
+    "kidney": "Kidney problems?",
+    "creatinine": "Serum creatinine (mg/dL), if a recent test is available",
+    "creatinineHint": "Used to estimate kidney function (eGFR, adults only). Leave empty if not known.",
+    "liver": "Liver problems?",
+    "conditions": "Other health conditions",
+    "conditionsHint": "Tick every condition the patient has. Each one is checked against official contraindication data (VA MED-RT).",
+    "conditionsOffline": "The condition list needs a connection, or up-to-date offline data (About page).",
+    "loading": "Loading…",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "noConditions": "No other known health conditions",
+    "noAllergies": "No known medicine allergies",
+    "missing": "Complete the patient details first: {{fields}}.",
+    "field": {
+      "age": "age",
+      "sex": "sex",
+      "pregnancy": "pregnancy",
+      "breastfeeding": "breastfeeding",
+      "kidney": "kidney problems",
+      "liver": "liver problems",
+      "conditions": "health conditions (or tick \"No other known health conditions\")",
+      "allergies": "allergies (or tick \"No known medicine allergies\")"
+    },
+    "summaryTitle": "Checked for this patient",
+    "checkedFor": "Medicines were checked for use {{list}}.",
+    "checkedNothing": "No patient-specific checks applied (healthy adult, no conditions or allergies entered).",
+    "summaryNote": "These checks use official contraindication lists. They do not predict how this patient will react; consider confirming with the prescriber. The lists have gaps: no warning for a condition does not rule out a problem."
+  },
+  "role": {
+    "label": "I am a",
+    "pharmacist": "Pharmacist",
+    "nurse": "Nurse",
+    "student": "Student",
+    "help": {
+      "pharmacist": "Your screen: check a prescription for a patient, and watch your shelf for alerted or expired batches.",
+      "nurse": "Your screen: check each patient's medicines, then use the medicine round to track what is due and given.",
+      "student": "Your screen: turn a prescription into a case study with drug classes, problems and references."
+    }
+  },
+  "existing": {
+    "label": "Is {{name}} new or already taken?",
+    "new": "New today",
+    "taking": "Already taking",
+    "newWithExisting": "New + already taking",
+    "existingOnly": "Already taking",
+    "hint": "Tip: mark the medicines the patient already takes. Warnings between those and today's medicines are then labelled.",
+    "count_one": "{{count}} warning is between a new medicine and one the patient already takes. The new prescription alone would not show it.",
+    "count_other": "{{count}} warnings are between a new medicine and one the patient already takes. The new prescription alone would not show them.",
+    "none": "No warning in our data joins a new medicine to one the patient already takes. This is not proof of safety."
+  },
+  "review": {
+    "knownQuestion": "Did you already know this?",
+    "known": "I knew this",
+    "new": "New to me",
+    "decisionQuestion": "What will you do?",
+    "ask": "Ask the prescriber",
+    "asked": "Asked, confirmed",
+    "no_action": "Reviewed, no action needed",
+    "printed": "Review: {{decision}}",
+    "notReviewed": "not recorded",
+    "title": "Finish your review",
+    "help": "Your answers stay in this tab and appear on the printed copy. Finishing adds only the counts (no medicines, no patient details) to the totals on this device.",
+    "progress": "{{done}} of {{total}} warnings answered",
+    "finish": "Finish review",
+    "finished": "Review finished.",
+    "seeUsage": "See your totals"
+  },
+  "message": {
+    "title": "Message for the prescriber",
+    "help": "Written from the warnings above and their sources. Read it before sending. Serious warnings are included unless you marked them; add others with \"Ask the prescriber\".",
+    "empty": "Nothing to ask: no serious warnings are open. Choose \"Ask the prescriber\" on a warning to add it.",
+    "copy": "Copy message",
+    "copied": "Message copied",
+    "nameLine": "[Add the patient's name or bed number yourself. This app does not store it.]",
+    "situation": {
+      "pharmacist_one": "Situation: Before dispensing, a medicine check listed {{count}} point I would like to confirm with you.",
+      "pharmacist_other": "Situation: Before dispensing, a medicine check listed {{count}} points I would like to confirm with you.",
+      "nurse_one": "Situation: Before giving these medicines, a medicine check listed {{count}} point I would like to confirm with you.",
+      "nurse_other": "Situation: Before giving these medicines, a medicine check listed {{count}} points I would like to confirm with you.",
+      "student_one": "Situation: While studying this medicine list, a medicine check listed {{count}} point I would like to confirm with you.",
+      "student_other": "Situation: While studying this medicine list, a medicine check listed {{count}} points I would like to confirm with you."
+    },
+    "background": "Background:",
+    "patient": "Patient: {{age}} years, {{sex}}",
+    "meds": "Medicines: {{names}}",
+    "newMeds": "New today: {{names}}",
+    "existingMeds": "Already taking: {{names}}",
+    "allergies": "Allergies entered: {{names}}",
+    "assessment": "What the check listed:",
+    "source": "Source: {{sources}}",
+    "request": {
+      "pharmacist": "Request: Please confirm whether to dispense as written, or advise.",
+      "nurse": "Request: Please confirm whether to give as ordered, or advise.",
+      "student": "Request: Please advise how this would be handled."
+    },
+    "footer": "Prepared with PrescripTrace (decision support only; not a diagnosis or prescription)."
+  },
+  "giving": {
+    "title": "Before giving the medicine",
+    "help": "This app cannot check these for you. Ticks are not saved.",
+    "patient": "Right patient (check the name with the patient or wristband)",
+    "medicine": "Right medicine (compare the pack with the order)",
+    "dose": "Right dose",
+    "route": "Right route (by mouth, injection, ...)",
+    "time": "Right time",
+    "reason": "Right reason",
+    "record": "Write it down after giving it",
+    "source": "Source: The nine rights of medication administration: an overview (British Journal of Nursing, 2010)"
+  },
+  "usage": {
+    "title": "Is this app adding anything?",
+    "privacy": "Totals from the reviews you finished. Numbers only, kept on this device and never sent.",
+    "empty": "No finished reviews yet. After a check, answer \"Did you already know this?\" and tap \"Finish review\".",
+    "checks": "Reviews finished",
+    "reviewed": "Warnings answered",
+    "known": "Already known to me",
+    "new": "New to me",
+    "clear": "Reset these totals"
+  },
+  "why": {
+    "title": "Why use this if medicines are already checked?",
+    "intro": "It is a second check, not a replacement for a pharmacist, nurse or doctor. It helps with what is hard to do from memory at a busy counter or bedside:",
+    "batch": "Batch numbers: nobody can remember thousands of official quality alerts. The app searches them for the batch in your hand.",
+    "other": "Medicines from elsewhere: one prescription does not show what another doctor prescribed. Mark those as \"already taking\".",
+    "memory": "Many combinations: ten medicines make 45 pairs. The app looks up every pair the same way each time.",
+    "patient": "This patient: age, pregnancy, kidneys, liver, conditions and allergies are checked against official lists.",
+    "record": "Proof and follow-up: every warning shows its source, with a message for the prescriber and a printed record.",
+    "limit": "It has not been tested in working pharmacies or wards yet, so we do not claim it reduces errors. The totals below show what it added for you."
+  },
+  "home": {
+    "more": "More tools:",
+    "checkPrescription": "Check a prescription",
+    "checkIntro": "Add the medicines and the patient's details. Every medicine is checked against the others and against the patient.",
+    "nurseTitle": "Check a patient's medicines",
+    "shelfLink": "Go to my shelf",
+    "shelfAlert_one": "{{count}} batch on your shelf is in an official alert. See it.",
+    "shelfAlert_other": "{{count}} batches on your shelf are in official alerts. See them.",
+    "roundLink_one": "Go to my medicine round ({{count}} medicine still to give)",
+    "roundLink_other": "Go to my medicine round ({{count}} medicines still to give)"
+  },
+  "stock": {
+    "title": "Shelf watch",
+    "intro": "Add the packs on your shelf once. Their batch numbers are compared with official alerts (CDSCO, US FDA) again each time the lists are refreshed.",
+    "summary": "Shelf summary",
+    "stat": {
+      "listed": "batches in an official alert",
+      "expired": "expired",
+      "soon": "expire within 3 months",
+      "unchecked": "batch not checked"
+    },
+    "offline": "Could not reach the alert lists. Batches are NOT checked right now; expiry dates still are.",
+    "arrived_one": "{{count}} new official alert names a brand on your shelf.",
+    "arrived_other": "{{count}} new official alerts name brands on your shelf.",
+    "shelf_one": "My shelf ({{count}} pack)",
+    "shelf_other": "My shelf ({{count}} packs)",
+    "empty": "No packs yet. Scan a pack, or add one below.",
+    "limits": "\"Not listed\" means the batch was not found in the alert lists we use. It does not prove a pack is genuine or good quality. The shelf list stays on this device; batches are sent only to be compared and are not stored.",
+    "expires": "expires {{date}}",
+    "status": {
+      "listed": "This batch is in an official alert. Consider keeping it aside.",
+      "expired": "Expired",
+      "soon": "Expires within 3 months",
+      "unchecked": "Batch NOT checked: enter at least 5 letters or digits, as printed.",
+      "pending": "Not checked yet",
+      "clear": "Not listed in our alert data"
+    },
+    "otherBatches_one": "{{count}} alert names other batches of this product.",
+    "otherBatches_other": "{{count}} alerts name other batches of this product.",
+    "clear": "Clear shelf",
+    "clearSure": "Tap again to clear",
+    "addTitle": "Add a pack",
+    "medicine": "Medicine on the pack",
+    "full": "The shelf list is full ({{max}} packs).",
+    "add": "Add to shelf",
+    "added": "{{name}} added.",
+    "duplicate": "{{name}} with this batch is already on the shelf.",
+    "pasteTitle": "Paste a stock list",
+    "pasteHelp": "One pack per line: name, batch, expiry (MM/YYYY). Up to 20 lines at a time.",
+    "pasteAdd": "Add these packs",
+    "pasteAdded_one": "{{count}} pack added.",
+    "pasteAdded_other": "{{count}} packs added.",
+    "pasteLeft_one": "{{count}} line was not added and is still in the box: the name was unclear or the pack is already listed. Add it above.",
+    "pasteLeft_other": "{{count}} lines were not added and are still in the box: the name was unclear or the pack is already listed. Add them above.",
+    "addScanned": "Add this pack to my shelf"
+  },
+  "round": {
+    "title": "Medicine round",
+    "intro": "Every patient's medicines are checked first. Then see what is due now, and mark it when given.",
+    "privacy": "Patients are only numbered. Keep your own note of which number is which bed. The round stays in this browser tab and is lost when it closes; it does not replace the ward's medicine chart.",
+    "timeLabel": "Which round?",
+    "time": {
+      "morning": "Morning",
+      "noon": "Noon",
+      "evening": "Evening",
+      "night": "Night"
+    },
+    "summary": "Round summary",
+    "stat": {
+      "due": "still to give",
+      "given": "given",
+      "unset": "with no time set"
+    },
+    "steps": {
+      "one": "Above, enter one patient's medicines and details, then tap \"Check safety\".",
+      "two": "Read the safety result, then tap \"Add to my round\".",
+      "three": "Set when each medicine is due, and mark it when given."
+    },
+    "patient": "Patient {{number}}",
+    "notChecked": "Could not check these medicines now (no connection).",
+    "nothingDue": "Nothing set for this round ({{time}}).",
+    "seeFirst": "Has a serious warning. See it first.",
+    "givenAt": "Given at {{time}}",
+    "give": "Mark given",
+    "undo": "Undo",
+    "setTimes": "Set when each medicine is due",
+    "setTimesHelp": "Copy the times from the doctor's order. The app does not suggest times or doses.",
+    "timesFor": "Times for {{name}}",
+    "seeWarnings": "See warnings",
+    "edit": "Change medicines",
+    "remove": "Remove patient",
+    "removeSure": "Tap again to remove",
+    "handover": "Handover note",
+    "handoverHead": "Medicine round: {{time}}, {{date}}",
+    "handoverGiven": "Marked given: {{names}}",
+    "handoverLeft": "Not marked: {{names}}",
+    "handoverFoot": "From PrescripTrace marks only. Check against the medicine chart.",
+    "copy": "Copy note",
+    "end": "End round and erase",
+    "endSure": "Tap again to erase all patients",
+    "add": "Add to my round",
+    "update": "Save to patient {{number}}",
+    "editing": "You are changing patient {{number}} on your round. Check safety, then save.",
+    "full": "The round is full ({{max}} patients)."
+  },
+  "case": {
+    "title": "Case study helper",
+    "intro": "Enter a prescription from class or the ward. You get its problems ranked by seriousness, and a case study sheet with references to finish in Word.",
+    "samples": "No prescription? Try an example",
+    "samplesHelp": "The patients are made up. The answers come from the real data. This replaces the list below.",
+    "sample": {
+      "bleeding": "Man of 68 on a blood thinner, with new joint pain",
+      "pregnancy": "Pregnant woman of 28 with high blood pressure",
+      "asthma": "Man of 45 with asthma"
+    },
+    "open": "My case study sheet",
+    "help": "Written from this check and its sources. It does not know why a medicine was given, its dose or how the patient is doing: those parts are left for you.",
+    "download": "Download for Word",
+    "copy": "Copy sheet",
+    "copied": "Sheet copied",
+    "sheetTitle": "Medicine case study ({{date}})",
+    "patient": "Patient",
+    "medicines": "Medicines and their classes",
+    "noClass": "class not in our data",
+    "problems": "Problems found, most serious first",
+    "noProblems": "No serious or moderate problem is listed in our data. That is not proof of safety.",
+    "labelSays": "Label text: \"{{quote}}\"",
+    "leftOut_one": "{{count}} minor or ungraded item is on the results screen only.",
+    "leftOut_other": "{{count}} minor or ungraded items are on the results screen only.",
+    "yours": "For you to complete",
+    "todo": {
+      "why": "Why was each medicine prescribed?",
+      "dose": "Are the dose, route and timing right for this patient?",
+      "monitor": "What would you monitor (symptoms, blood tests)?",
+      "advice": "What would you explain to the patient?",
+      "plan": "What would you ask the prescriber, and what alternatives would you discuss?"
+    },
+    "references": "References",
+    "foot": "Prepared with PrescripTrace for learning. Check the references yourself and compare with your textbook. Not for treating a patient. Do not add a real patient's name. A problem that is not listed here is not ruled out."
   }
 }

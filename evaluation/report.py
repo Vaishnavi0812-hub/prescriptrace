@@ -150,7 +150,10 @@ def main() -> None:
             f"## Prescription reading ({o['run_at']})",
             "",
             f"Engine: {o['engine']}; {o['pages_per_variant']} pages per variant. "
-            "**Handwriting-style = handwriting fonts, not real handwriting (upper bound).**",
+            "**Handwriting-style = handwriting fonts, not real handwriting (upper bound).** "
+            "Handwritten prescriptions are not supported (ADR-025): *Refused* is the share of "
+            "lines the printed-only gate withheld (only the photo crop, or nothing, is shown). "
+            "For handwriting a refusal is the intended result; for print it is a cost.",
             "",
             table(
                 [
@@ -159,6 +162,7 @@ def main() -> None:
                     "Found (auto or in top 3) %",
                     "Added in one tap %",
                     "Wrong auto-accepts",
+                    "Refused %",
                     "Median CER",
                     "Extra lines offered",
                     "p50 page ms",
@@ -170,6 +174,7 @@ def main() -> None:
                         v["found_correct_pct"],
                         v["auto_correct_pct"],
                         v["wrong_auto_accept"],
+                        v.get("refused_pct", 0),
                         v["median_cer"],
                         v["false_medicine_lines"],
                         v["page_time"]["p50_ms"],
@@ -179,7 +184,8 @@ def main() -> None:
             ),
             "",
             table(
-                ["Group", "Lines", "Found %", "One tap %", "Wrong auto-accepts", "Missed %"],
+                ["Group", "Lines", "Found %", "One tap %", "Wrong auto-accepts", "Refused %",
+                 "Missed %"],
                 [
                     [
                         g,
@@ -187,6 +193,7 @@ def main() -> None:
                         o[g]["found_correct_pct"],
                         o[g]["auto_correct_pct"],
                         o[g]["wrong_auto_accept"],
+                        o[g].get("refused_pct", 0),
                         o[g]["missed_pct"],
                     ]
                     for g in ("printed", "handwriting_style")

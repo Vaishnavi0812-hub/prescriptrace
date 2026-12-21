@@ -9,7 +9,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Warfarin 5",
        "Brufen 400"
@@ -77,7 +77,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Amiodarone",
        "Levofloxacin"
@@ -302,7 +302,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "KIDNEY_TRIPLE",
         "url": null
@@ -372,7 +372,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "DUP_CLASS",
         "url": null
@@ -479,7 +479,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "DUP_INGREDIENT",
         "url": null
@@ -542,7 +542,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Brufen",
        "Warfarin"
@@ -632,7 +632,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "BLEEDING_STACK",
         "url": null
@@ -699,7 +699,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "DUP_CLASS",
         "url": null
@@ -775,7 +775,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Warfarin",
        "Ecosprin"
@@ -815,7 +815,7 @@
      },
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Warfarin",
        "Brufen"
@@ -930,7 +930,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "BLEEDING_STACK",
         "url": null
@@ -1008,7 +1008,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "DUP_CLASS",
         "url": null
@@ -1098,7 +1098,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Sertraline",
        "Tramadol"
@@ -1180,7 +1180,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "SEROTONIN_STACK",
         "url": null
@@ -1239,7 +1239,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "QT_STACK",
         "url": null
@@ -1339,7 +1339,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "QT_STACK",
         "url": null
@@ -1476,7 +1476,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "SEDATION_STACK",
         "url": null
@@ -1535,7 +1535,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "DUP_CLASS",
         "url": null
@@ -1614,7 +1614,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Lisinopril",
        "Aldactone"
@@ -1688,7 +1688,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "POTASSIUM_STACK",
         "url": null
@@ -1766,7 +1766,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Lisinopril",
        "Aldactone"
@@ -1799,7 +1799,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "POTASSIUM_STACK",
         "url": null
@@ -1862,7 +1862,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Warfarin",
        "Ecosprin"
@@ -1930,7 +1930,7 @@
     "findings": [
      {
       "confidence": "high",
-      "consider": "Consider confirming with the prescriber before these are dispensed together.",
+      "consider": "Consider confirming with the prescriber before these are given or dispensed together.",
       "drug_labels": [
        "Sertraline",
        "Tramadol"
@@ -1971,7 +1971,7 @@
        {
         "dataset": "rules",
         "dataset_name": "PrescripTrace rule table (rules.yaml)",
-        "dataset_version": "v1",
+        "dataset_version": "v2",
         "quote": null,
         "record_id": "SEROTONIN_STACK",
         "url": null
@@ -2096,7 +2096,7 @@
     "label": "ACE inhibitors (blood pressure)",
     "members": [
      [
-      9,
+      12,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2114,7 +2114,7 @@
     "label": "blood thinners (anticoagulants)",
     "members": [
      [
-      18,
+      21,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2144,7 +2144,7 @@
     "label": "antiplatelet medicines",
     "members": [
      [
-      2,
+      4,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2165,7 +2165,7 @@
       ]
      ],
      [
-      4,
+      6,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2191,7 +2191,7 @@
     "label": "ARBs (blood pressure)",
     "members": [
      [
-      16,
+      19,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2209,7 +2209,7 @@
     "label": "benzodiazepine sedatives",
     "members": [
      [
-      5,
+      8,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2227,6 +2227,10 @@
     "label": "beta blockers",
     "members": []
    },
+   "cephalosporin": {
+    "label": "cephalosporin antibiotics",
+    "members": []
+   },
    "dhp_ccb": {
     "label": "calcium channel blockers (amlodipine type)",
     "members": []
@@ -2235,7 +2239,7 @@
     "label": "water tablets (thiazide or loop diuretics)",
     "members": [
      [
-      6,
+      9,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2261,7 +2265,7 @@
     "label": "macrolide antibiotics",
     "members": [
      [
-      3,
+      5,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2292,7 +2296,7 @@
       ]
      ],
      [
-      7,
+      10,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2318,7 +2322,7 @@
     "label": "opioid pain relievers",
     "members": [
      [
-      11,
+      14,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2331,7 +2335,7 @@
       ]
      ],
      [
-      17,
+      20,
       [
        {
         "dataset": "atc",
@@ -2345,11 +2349,50 @@
      ]
     ]
    },
+   "penicillin": {
+    "label": "penicillin antibiotics",
+    "members": [
+     [
+      2,
+      [
+       {
+        "dataset": "atc",
+        "dataset_name": "atc",
+        "dataset_version": null,
+        "quote": null,
+        "record_id": "ATC J01CA (J01CA): ampicillin",
+        "url": null
+       }
+      ]
+     ],
+     [
+      3,
+      [
+       {
+        "dataset": "rxclass_fdaspl",
+        "dataset_name": "rxclass_fdaspl",
+        "dataset_version": null,
+        "quote": null,
+        "record_id": "EPC N590004 (Penicillin-class Antibacterial): amoxicillin",
+        "url": null
+       },
+       {
+        "dataset": "atc",
+        "dataset_name": "atc",
+        "dataset_version": null,
+        "quote": null,
+        "record_id": "ATC J01CA (J01CA): amoxicillin",
+        "url": null
+       }
+      ]
+     ]
+    ]
+   },
    "potassium_sparing": {
     "label": "potassium-sparing diuretics",
     "members": [
      [
-      15,
+      18,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2375,7 +2418,7 @@
     "label": "medicines that can affect heart rhythm (QT prolongation)",
     "members": [
      [
-      3,
+      5,
       [
        {
         "dataset": "openfda_label",
@@ -2388,7 +2431,7 @@
       ]
      ],
      [
-      12,
+      15,
       [
        {
         "dataset": "openfda_label",
@@ -2401,7 +2444,7 @@
       ]
      ],
      [
-      14,
+      17,
       [
        {
         "dataset": "openfda_label",
@@ -2419,7 +2462,7 @@
     "label": "sedating medicines (opioids, benzodiazepines, other CNS depressants)",
     "members": [
      [
-      5,
+      8,
       [
        {
         "dataset": "openfda_label",
@@ -2440,7 +2483,7 @@
       ]
      ],
      [
-      11,
+      14,
       [
        {
         "dataset": "openfda_label",
@@ -2461,7 +2504,7 @@
       ]
      ],
      [
-      17,
+      20,
       [
        {
         "dataset": "openfda_label",
@@ -2487,7 +2530,7 @@
     "label": "medicines that raise serotonin",
     "members": [
      [
-      12,
+      15,
       [
        {
         "dataset": "openfda_label",
@@ -2500,7 +2543,7 @@
       ]
      ],
      [
-      14,
+      17,
       [
        {
         "dataset": "openfda_label",
@@ -2521,7 +2564,7 @@
       ]
      ],
      [
-      17,
+      20,
       [
        {
         "dataset": "openfda_label",
@@ -2543,7 +2586,7 @@
     "label": "SSRI antidepressants",
     "members": [
      [
-      14,
+      17,
       [
        {
         "dataset": "rxclass_fdaspl",
@@ -2559,6 +2602,10 @@
    },
    "statin": {
     "label": "cholesterol medicines (statins)",
+    "members": []
+   },
+   "sulfonamide_antibacterial": {
+    "label": "sulfonamide (\"sulfa\") antibiotics",
     "members": []
    },
    "sulfonylurea": {
@@ -2584,6 +2631,14 @@
     "amiodarone"
    ],
    [
+    "AMP",
+    "ampicillin"
+   ],
+   [
+    "AMX",
+    "amoxicillin"
+   ],
+   [
     "AS",
     "aspirin"
    ],
@@ -2594,6 +2649,10 @@
    [
     "CL",
     "clopidogrel"
+   ],
+   [
+    "CLV",
+    "clavulanate"
    ],
    [
     "DIA",
@@ -2657,7 +2716,7 @@
     "Brufen",
     "india_brand",
     [
-     7
+     10
     ],
     "india_brand:1"
    ],
@@ -2665,7 +2724,7 @@
     "Paracetamol",
     "synonym",
     [
-     13
+     16
     ],
     "synonym:PCM"
    ],
@@ -2673,7 +2732,7 @@
     "Warfarin",
     "ingredient",
     [
-     18
+     21
     ],
     "ingredient:W"
    ],
@@ -2682,7 +2741,7 @@
     "india_brand",
     [
      0,
-     13
+     16
     ],
     "india_brand:2"
    ]
@@ -2694,7 +2753,7 @@
   "pairs": [
    [
     1,
-    8,
+    11,
     [
      [
       0,
@@ -2711,8 +2770,8 @@
     ]
    ],
    [
-    2,
-    18,
+    4,
+    21,
     [
      [
       0,
@@ -2723,8 +2782,8 @@
     ]
    ],
    [
-    7,
-    18,
+    10,
+    21,
     [
      [
       0,
@@ -2735,8 +2794,8 @@
     ]
    ],
    [
-    9,
-    15,
+    12,
+    18,
     [
      [
       0,
@@ -2747,8 +2806,8 @@
     ]
    ],
    [
-    13,
-    18,
+    16,
+    21,
     [
      [
       0,
@@ -2759,8 +2818,8 @@
     ]
    ],
    [
-    14,
     17,
+    20,
     [
      [
       0,
@@ -2771,7 +2830,610 @@
     ]
    ]
   ],
+  "patient": {
+   "ages": [
+    {
+     "max": 0,
+     "medrt": [
+      "Infant, Newborn"
+     ],
+     "min": 0,
+     "when": "for newborns"
+    },
+    {
+     "max": 1,
+     "medrt": [
+      "Infant"
+     ],
+     "min": 0,
+     "when": "for infants"
+    },
+    {
+     "max": 5,
+     "medrt": [
+      "Child, Preschool"
+     ],
+     "min": 2,
+     "when": "for young children"
+    },
+    {
+     "max": 12,
+     "medrt": [
+      "Child"
+     ],
+     "min": 2,
+     "when": "for children"
+    },
+    {
+     "max": 18,
+     "medrt": [
+      "Adolescent"
+     ],
+     "min": 13,
+     "when": "for teenagers"
+    },
+    {
+     "max": 130,
+     "medrt": [
+      "Aged"
+     ],
+     "min": 65,
+     "when": "for older adults"
+    }
+   ],
+   "breastfeeding": {
+    "medrt": [
+     "Lactation",
+     "Breast Feeding"
+    ],
+    "when": "while breastfeeding"
+   },
+   "context_when": {
+    "geriatric": "for older adults",
+    "hepatic": "with liver problems",
+    "paediatric": "for children",
+    "pregnancy": "during pregnancy",
+    "renal": "with kidney problems"
+   },
+   "facts": [
+    [
+     10,
+     "pregnancy",
+     null,
+     "Listed as contraindicated in: Pregnancy Trimester, Third",
+     "medrt",
+     "CI 1"
+    ],
+    [
+     13,
+     "renal",
+     null,
+     "Listed as contraindicated in: Kidney Failure, Chronic",
+     "medrt",
+     "MED-RT CI_with D007676"
+    ],
+    [
+     16,
+     "hepatic",
+     null,
+     "Listed as contraindicated in: Liver Failure",
+     "medrt",
+     "MED-RT CI_with D017093"
+    ],
+    [
+     10,
+     "disease",
+     "Asthma",
+     "Listed as contraindicated in: Asthma",
+     "medrt",
+     "MED-RT CI_with D001249"
+    ],
+    [
+     10,
+     "disease",
+     "Aged",
+     "Listed as contraindicated in: Aged",
+     "medrt",
+     "MED-RT CI_with D000368"
+    ],
+    [
+     20,
+     "disease",
+     "Lactation",
+     "Listed as contraindicated in: Lactation",
+     "medrt",
+     "MED-RT CI_with D007774"
+    ],
+    [
+     20,
+     "disease",
+     "Child",
+     "Listed as contraindicated in: Child",
+     "medrt",
+     "MED-RT CI_with D002648"
+    ]
+   ],
+   "groups": [
+    {
+     "conditions": [
+      {
+       "key": "heart_failure",
+       "label": "Heart failure",
+       "medrt": [
+        "Heart Failure",
+        "Shock, Cardiogenic"
+       ],
+       "when": "with heart failure"
+      },
+      {
+       "key": "heart_attack",
+       "label": "Heart attack (now or in the past)",
+       "medrt": [
+        "Myocardial Infarction"
+       ],
+       "when": "after a heart attack"
+      },
+      {
+       "key": "angina",
+       "label": "Angina or coronary artery disease",
+       "medrt": [
+        "Angina Pectoris",
+        "Coronary Disease",
+        "Coronary Artery Disease"
+       ],
+       "when": "with angina or coronary artery disease"
+      },
+      {
+       "key": "rhythm",
+       "label": "Irregular heartbeat, slow heartbeat or heart block",
+       "medrt": [
+        "Arrhythmias, Cardiac",
+        "Heart Block",
+        "Atrioventricular Block",
+        "Sick Sinus Syndrome",
+        "Bradycardia",
+        "Long QT Syndrome"
+       ],
+       "when": "with an irregular or slow heartbeat"
+      },
+      {
+       "key": "valve",
+       "label": "Narrowed heart valve or thickened heart muscle",
+       "medrt": [
+        "Aortic Valve Stenosis",
+        "Cardiomyopathy, Hypertrophic"
+       ],
+       "when": "with a narrowed heart valve or thickened heart muscle"
+      },
+      {
+       "key": "high_bp",
+       "label": "High blood pressure",
+       "medrt": [
+        "Hypertension",
+        "Pheochromocytoma"
+       ],
+       "when": "with high blood pressure"
+      },
+      {
+       "key": "low_bp",
+       "label": "Low blood pressure",
+       "medrt": [
+        "Hypotension"
+       ],
+       "when": "with low blood pressure"
+      },
+      {
+       "key": "stroke",
+       "label": "Stroke or mini-stroke (TIA)",
+       "medrt": [
+        "Stroke",
+        "Ischemic Attack, Transient",
+        "Cerebral Hemorrhage",
+        "Intracranial Hemorrhages"
+       ],
+       "when": "after a stroke or mini-stroke"
+      },
+      {
+       "key": "clots",
+       "label": "Blood clots (in the leg or lung)",
+       "medrt": [
+        "Thromboembolism",
+        "Venous Thrombosis",
+        "Pulmonary Embolism",
+        "Thrombophlebitis"
+       ],
+       "when": "with blood clots"
+      }
+     ],
+     "key": "heart",
+     "label": "Heart and blood vessels"
+    },
+    {
+     "conditions": [
+      {
+       "key": "bleeding",
+       "label": "Bleeding problem or recent serious bleeding",
+       "medrt": [
+        "Hemorrhagic Disorders",
+        "Hemorrhage",
+        "Blood Coagulation Disorders",
+        "Gastrointestinal Hemorrhage",
+        "Uterine Hemorrhage"
+       ],
+       "when": "with a bleeding problem"
+      },
+      {
+       "key": "low_platelets",
+       "label": "Low platelets",
+       "medrt": [
+        "Thrombocytopenia"
+       ],
+       "when": "with low platelets"
+      },
+      {
+       "key": "low_white_cells",
+       "label": "Low white blood cells or bone marrow problems",
+       "medrt": [
+        "Neutropenia",
+        "Agranulocytosis",
+        "Bone Marrow Diseases"
+       ],
+       "when": "with low white blood cells or bone marrow problems"
+      },
+      {
+       "key": "g6pd",
+       "label": "G6PD deficiency",
+       "medrt": [
+        "Glucosephosphate Dehydrogenase Deficiency"
+       ],
+       "when": "with G6PD deficiency"
+      },
+      {
+       "key": "porphyria",
+       "label": "Porphyria",
+       "medrt": [
+        "Porphyrias"
+       ],
+       "when": "with porphyria"
+      }
+     ],
+     "key": "blood",
+     "label": "Blood"
+    },
+    {
+     "conditions": [
+      {
+       "key": "asthma",
+       "label": "Asthma",
+       "medrt": [
+        "Asthma",
+        "Status Asthmaticus",
+        "Bronchial Hyperreactivity"
+       ],
+       "when": "with asthma"
+      },
+      {
+       "key": "copd",
+       "label": "COPD or breathing failure",
+       "medrt": [
+        "Pulmonary Disease, Chronic Obstructive",
+        "Respiratory Insufficiency"
+       ],
+       "when": "with COPD or breathing failure"
+      },
+      {
+       "key": "tb",
+       "label": "Tuberculosis (TB)",
+       "medrt": [
+        "Tuberculosis"
+       ],
+       "when": "with tuberculosis"
+      }
+     ],
+     "key": "lungs",
+     "label": "Lungs"
+    },
+    {
+     "conditions": [
+      {
+       "key": "ulcer",
+       "label": "Stomach or duodenal ulcer",
+       "medrt": [
+        "Peptic Ulcer"
+       ],
+       "when": "with a stomach ulcer"
+      },
+      {
+       "key": "bowel_block",
+       "label": "Bowel blockage",
+       "medrt": [
+        "Intestinal Obstruction",
+        "Intestinal Pseudo-Obstruction",
+        "Megacolon, Toxic"
+       ],
+       "when": "with a bowel blockage"
+      },
+      {
+       "key": "ibd",
+       "label": "Ulcerative colitis or Crohn's disease",
+       "medrt": [
+        "Colitis, Ulcerative",
+        "Crohn Disease",
+        "Inflammatory Bowel Diseases"
+       ],
+       "when": "with ulcerative colitis or Crohn's disease"
+      },
+      {
+       "key": "pancreatitis",
+       "label": "Pancreatitis",
+       "medrt": [
+        "Pancreatitis"
+       ],
+       "when": "with pancreatitis"
+      },
+      {
+       "key": "hepatitis",
+       "label": "Hepatitis (liver inflammation)",
+       "medrt": [
+        "Hepatitis"
+       ],
+       "when": "with hepatitis"
+      }
+     ],
+     "key": "gut",
+     "label": "Stomach and bowel"
+    },
+    {
+     "conditions": [
+      {
+       "key": "seizures",
+       "label": "Epilepsy or seizures",
+       "medrt": [
+        "Seizures",
+        "Epilepsy"
+       ],
+       "when": "with epilepsy or seizures"
+      },
+      {
+       "key": "myasthenia",
+       "label": "Myasthenia gravis",
+       "medrt": [
+        "Myasthenia Gravis"
+       ],
+       "when": "with myasthenia gravis"
+      },
+      {
+       "key": "parkinson",
+       "label": "Parkinson's disease",
+       "medrt": [
+        "Parkinson Disease"
+       ],
+       "when": "with Parkinson's disease"
+      },
+      {
+       "key": "depression",
+       "label": "Depression",
+       "medrt": [
+        "Depression",
+        "Depressive Disorder"
+       ],
+       "when": "with depression"
+      },
+      {
+       "key": "psychosis",
+       "label": "Psychosis or schizophrenia",
+       "medrt": [
+        "Psychotic Disorders"
+       ],
+       "when": "with psychosis"
+      },
+      {
+       "key": "alcohol",
+       "label": "Alcohol dependence",
+       "medrt": [
+        "Alcoholism"
+       ],
+       "when": "with alcohol dependence"
+      }
+     ],
+     "key": "brain",
+     "label": "Brain, nerves and mental health"
+    },
+    {
+     "conditions": [
+      {
+       "key": "diabetes",
+       "label": "Diabetes",
+       "medrt": [
+        "Diabetes Mellitus",
+        "Diabetes Mellitus, Type 1",
+        "Diabetes Mellitus, Type 2"
+       ],
+       "when": "with diabetes"
+      },
+      {
+       "key": "thyroid_high",
+       "label": "Overactive thyroid",
+       "medrt": [
+        "Hyperthyroidism",
+        "Thyrotoxicosis"
+       ],
+       "when": "with an overactive thyroid"
+      },
+      {
+       "key": "gout",
+       "label": "Gout",
+       "medrt": [
+        "Gout"
+       ],
+       "when": "with gout"
+      },
+      {
+       "key": "obesity",
+       "label": "Obesity",
+       "medrt": [
+        "Obesity"
+       ],
+       "when": "with obesity"
+      }
+     ],
+     "key": "hormones",
+     "label": "Hormones and metabolism"
+    },
+    {
+     "conditions": [
+      {
+       "key": "high_potassium",
+       "label": "High potassium",
+       "medrt": [
+        "Hyperkalemia"
+       ],
+       "when": "with high potassium"
+      },
+      {
+       "key": "low_potassium",
+       "label": "Low potassium",
+       "medrt": [
+        "Hypokalemia"
+       ],
+       "when": "with low potassium"
+      },
+      {
+       "key": "low_sodium",
+       "label": "Low sodium",
+       "medrt": [
+        "Hyponatremia"
+       ],
+       "when": "with low sodium"
+      },
+      {
+       "key": "calcium",
+       "label": "High or low calcium",
+       "medrt": [
+        "Hypercalcemia",
+        "Hypocalcemia"
+       ],
+       "when": "with abnormal calcium levels"
+      },
+      {
+       "key": "dehydration",
+       "label": "Dehydration",
+       "medrt": [
+        "Dehydration"
+       ],
+       "when": "with dehydration"
+      }
+     ],
+     "key": "salts",
+     "label": "Body salts and fluids (from blood tests)"
+    },
+    {
+     "conditions": [
+      {
+       "key": "glaucoma",
+       "label": "Glaucoma",
+       "medrt": [
+        "Glaucoma",
+        "Glaucoma, Angle-Closure"
+       ],
+       "when": "with glaucoma"
+      },
+      {
+       "key": "prostate",
+       "label": "Enlarged prostate or trouble passing urine",
+       "medrt": [
+        "Prostatic Hyperplasia",
+        "Urinary Retention",
+        "Urinary Bladder Neck Obstruction"
+       ],
+       "when": "with an enlarged prostate or trouble passing urine"
+      },
+      {
+       "key": "no_urine",
+       "label": "Not passing urine (anuria)",
+       "medrt": [
+        "Anuria"
+       ],
+       "when": "when no urine is being passed"
+      },
+      {
+       "key": "hormone_cancer",
+       "label": "Breast or hormone-sensitive cancer",
+       "medrt": [
+        "Breast Neoplasms",
+        "Neoplasms, Hormone-Dependent"
+       ],
+       "when": "with breast or hormone-sensitive cancer"
+      },
+      {
+       "key": "infection",
+       "label": "Active serious infection (including fungal or shingles)",
+       "medrt": [
+        "Infections",
+        "Mycoses",
+        "Herpes Zoster"
+       ],
+       "when": "with an active serious infection"
+      },
+      {
+       "key": "lupus",
+       "label": "Lupus (SLE)",
+       "medrt": [
+        "Lupus Erythematosus, Systemic"
+       ],
+       "when": "with lupus"
+      }
+     ],
+     "key": "other",
+     "label": "Eyes, urine and other"
+    }
+   ],
+   "reduced_egfr": 60.0,
+   "summary_text": {
+    "allergies": "against the allergies entered",
+    "egfr": "Estimated kidney function (eGFR) {egfr} mL/min/1.73m² from creatinine {creatinine} mg/dL (CKD-EPI 2021).",
+    "egfr_low": "eGFR below {limit}: checked as reduced kidney function.",
+    "egfr_not_calculated": "Kidney function was not calculated: the CKD-EPI 2021 equation is for adults with sex recorded as female or male.",
+    "kidney_unknown": "Kidney function not known: kidney warnings are shown just in case.",
+    "liver_unknown": "Liver health not known: liver warnings are shown just in case.",
+    "pregnancy_unknown": "Pregnancy not known: pregnancy warnings are shown just in case."
+   },
+   "templates": {
+    "consider": "Consider confirming with the prescriber whether {drug} is appropriate here.",
+    "professional": "MED-RT contraindication: {detail}.",
+    "simple": "{drug} is listed as not suitable {when}.",
+    "title": "{drug}: listed as not suitable {when}"
+   }
+  },
   "rules": {
+   "allergy": {
+    "group": {
+     "groups": [
+      "penicillin",
+      "cephalosporin",
+      "sulfonamide_antibacterial",
+      "nsaid"
+     ],
+     "id": "ALLERGY_GROUP",
+     "severity": "major",
+     "text": {
+      "consider": "Consider confirming with the prescriber whether this allergy applies to {ingredient}.",
+      "professional": "Possible cross-sensitivity: {ingredient} and {allergy} are both {group}.",
+      "simple": "You noted an allergy to {allergy}. {drugs} contains {ingredient}, which is also one of the {group}. People allergic to one medicine in this group can react to others in it.",
+      "title": "Allergy noted: {drugs} is in the same group as {allergy}"
+     }
+    },
+    "ingredient": {
+     "id": "ALLERGY_INGREDIENT",
+     "severity": "contraindicated",
+     "text": {
+      "consider": "Consider confirming the allergy and this medicine with the prescriber before it is given or dispensed.",
+      "professional": "Documented allergy to {allergy}; {drugs} contains {ingredient}.",
+      "simple": "You noted an allergy to {allergy}. {drugs} contains {ingredient}, the same medicine.",
+      "title": "Allergy noted: {drugs} contains {ingredient}"
+     }
+    }
+   },
    "cumulative": [
     {
      "groups": [
@@ -2984,10 +3646,26 @@
     }
    },
    "evidence": {
+    "ALLERGY_GROUP": {
+     "dataset": "rules",
+     "dataset_name": "PrescripTrace rule table (rules.yaml)",
+     "dataset_version": "v2",
+     "quote": null,
+     "record_id": "ALLERGY_GROUP",
+     "url": null
+    },
+    "ALLERGY_INGREDIENT": {
+     "dataset": "rules",
+     "dataset_name": "PrescripTrace rule table (rules.yaml)",
+     "dataset_version": "v2",
+     "quote": null,
+     "record_id": "ALLERGY_INGREDIENT",
+     "url": null
+    },
     "BLEEDING_STACK": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "BLEEDING_STACK",
      "url": null
@@ -2995,7 +3673,7 @@
     "DUP_CLASS": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "DUP_CLASS",
      "url": null
@@ -3003,7 +3681,7 @@
     "DUP_INGREDIENT": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "DUP_INGREDIENT",
      "url": null
@@ -3011,7 +3689,7 @@
     "KIDNEY_TRIPLE": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "KIDNEY_TRIPLE",
      "url": null
@@ -3019,7 +3697,7 @@
     "POTASSIUM_STACK": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "POTASSIUM_STACK",
      "url": null
@@ -3027,7 +3705,7 @@
     "QT_STACK": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "QT_STACK",
      "url": null
@@ -3035,7 +3713,7 @@
     "SEDATION_STACK": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "SEDATION_STACK",
      "url": null
@@ -3043,13 +3721,13 @@
     "SEROTONIN_STACK": {
      "dataset": "rules",
      "dataset_name": "PrescripTrace rule table (rules.yaml)",
-     "dataset_version": "v1",
+     "dataset_version": "v2",
      "quote": null,
      "record_id": "SEROTONIN_STACK",
      "url": null
     }
    },
-   "version": 1
+   "version": 2
   },
   "severities": [
    "contraindicated",
@@ -3060,8 +3738,8 @@
   ],
   "templates": {
    "pair_consider": {
-    "contraindicated": "Consider confirming with the prescriber before these are dispensed together.",
-    "major": "Consider confirming with the prescriber before these are dispensed together.",
+    "contraindicated": "Consider confirming with the prescriber before these are given or dispensed together.",
+    "major": "Consider confirming with the prescriber before these are given or dispensed together.",
     "minor": "Usually no action is needed. Mention it if the patient has concerns.",
     "moderate": "Consider checking with the prescriber whether monitoring or spacing the doses is needed.",
     "unknown": "Consider checking the label or asking the prescriber if unsure."
@@ -3086,6 +3764,1103 @@
    "https://x/",
    "https://x/AMI"
   ],
-  "version": "8fa5941d5201f33c"
- }
+  "version": "ab160a6cd5f86c20"
+ },
+ "patient_cases": [
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 40,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": "no",
+    "liver": "no",
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "male"
+   },
+   "expected": {
+    "findings": [],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "healthy adult"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 28,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": "yes",
+    "pregnant": false,
+    "renal": false,
+    "sex": "female"
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether ibuprofen is appropriate here.",
+      "drug_labels": [
+       "Brufen"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Pregnancy Trimester, Third",
+        "record_id": "CI 1",
+        "url": null
+       }
+      ],
+      "id": "context:pregnancy:IB:1",
+      "ingredient_ids": [
+       "IB"
+      ],
+      "ingredients": [
+       "ibuprofen"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Pregnancy Trimester, Third.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Ibuprofen is listed as not suitable during pregnancy.",
+      "title": "Ibuprofen: listed as not suitable during pregnancy",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [
+      "during pregnancy"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "pregnant"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 28,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": "unknown",
+    "pregnant": false,
+    "renal": false,
+    "sex": "female"
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether ibuprofen is appropriate here.",
+      "drug_labels": [
+       "Brufen"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Pregnancy Trimester, Third",
+        "record_id": "CI 1",
+        "url": null
+       }
+      ],
+      "id": "context:pregnancy:IB:1",
+      "ingredient_ids": [
+       "IB"
+      ],
+      "ingredients": [
+       "ibuprofen"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Pregnancy Trimester, Third.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Ibuprofen is listed as not suitable during pregnancy.",
+      "title": "Ibuprofen: listed as not suitable during pregnancy",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [
+      "Pregnancy not known: pregnancy warnings are shown just in case."
+     ],
+     "checked_for": [
+      "during pregnancy"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "pregnancy unknown"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 70,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [
+     "asthma"
+    ],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "male"
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether ibuprofen is appropriate here.",
+      "drug_labels": [
+       "Brufen"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Aged",
+        "record_id": "MED-RT CI_with D000368",
+        "url": null
+       }
+      ],
+      "id": "context:age:65-130:IB:1",
+      "ingredient_ids": [
+       "IB"
+      ],
+      "ingredients": [
+       "ibuprofen"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Aged.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Ibuprofen is listed as not suitable for older adults.",
+      "title": "Ibuprofen: listed as not suitable for older adults",
+      "type": "context"
+     },
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether ibuprofen is appropriate here.",
+      "drug_labels": [
+       "Brufen"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Asthma",
+        "record_id": "MED-RT CI_with D001249",
+        "url": null
+       }
+      ],
+      "id": "context:asthma:IB:1",
+      "ingredient_ids": [
+       "IB"
+      ],
+      "ingredients": [
+       "ibuprofen"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Asthma.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Ibuprofen is listed as not suitable with asthma.",
+      "title": "Ibuprofen: listed as not suitable with asthma",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [
+      "for older adults",
+      "with asthma"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "asthma and older"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 50,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": "unknown",
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "male"
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether metformin is appropriate here.",
+      "drug_labels": [
+       "Metformin"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Kidney Failure, Chronic",
+        "record_id": "MED-RT CI_with D007676",
+        "url": null
+       }
+      ],
+      "id": "context:renal:MET:2",
+      "ingredient_ids": [
+       "MET"
+      ],
+      "ingredients": [
+       "metformin"
+      ],
+      "medicines": [
+       "2"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Kidney Failure, Chronic.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Metformin is listed as not suitable with kidney problems.",
+      "title": "Metformin: listed as not suitable with kidney problems",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [
+      "Kidney function not known: kidney warnings are shown just in case."
+     ],
+     "checked_for": [
+      "with kidney problems"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "kidney unknown"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 50,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": 0.9,
+    "hepatic": false,
+    "kidney": "unknown",
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "male"
+   },
+   "expected": {
+    "findings": [],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [],
+     "egfr": 104.0,
+     "egfr_note": "Estimated kidney function (eGFR) 104 mL/min/1.73m² from creatinine 0.9 mg/dL (CKD-EPI 2021)."
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "kidney unknown but measured normal"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 68,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": 1.6,
+    "hepatic": false,
+    "kidney": "no",
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "female"
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether ibuprofen is appropriate here.",
+      "drug_labels": [
+       "Brufen"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Aged",
+        "record_id": "MED-RT CI_with D000368",
+        "url": null
+       }
+      ],
+      "id": "context:age:65-130:IB:1",
+      "ingredient_ids": [
+       "IB"
+      ],
+      "ingredients": [
+       "ibuprofen"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Aged.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Ibuprofen is listed as not suitable for older adults.",
+      "title": "Ibuprofen: listed as not suitable for older adults",
+      "type": "context"
+     },
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether metformin is appropriate here.",
+      "drug_labels": [
+       "Metformin"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Kidney Failure, Chronic",
+        "record_id": "MED-RT CI_with D007676",
+        "url": null
+       }
+      ],
+      "id": "context:renal:MET:2",
+      "ingredient_ids": [
+       "MET"
+      ],
+      "ingredients": [
+       "metformin"
+      ],
+      "medicines": [
+       "2"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Kidney Failure, Chronic.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Metformin is listed as not suitable with kidney problems.",
+      "title": "Metformin: listed as not suitable with kidney problems",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [
+      "eGFR below 60: checked as reduced kidney function."
+     ],
+     "checked_for": [
+      "for older adults",
+      "with kidney problems"
+     ],
+     "egfr": 34.9,
+     "egfr_note": "Estimated kidney function (eGFR) 35 mL/min/1.73m² from creatinine 1.6 mg/dL (CKD-EPI 2021)."
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "low egfr"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 9,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": 0.5,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "female"
+   },
+   "expected": {
+    "findings": [],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [
+      "for children"
+     ],
+     "egfr": null,
+     "egfr_note": "Kidney function was not calculated: the CKD-EPI 2021 equation is for adults with sex recorded as female or male."
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "creatinine in a child"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 50,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": "unknown",
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": null
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether acetaminophen is appropriate here.",
+      "drug_labels": [
+       "Crocin"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Liver Failure",
+        "record_id": "MED-RT CI_with D017093",
+        "url": null
+       }
+      ],
+      "id": "context:hepatic:PCM:1",
+      "ingredient_ids": [
+       "PCM"
+      ],
+      "ingredients": [
+       "acetaminophen"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Liver Failure.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Acetaminophen is listed as not suitable with liver problems.",
+      "title": "Acetaminophen: listed as not suitable with liver problems",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [
+      "Liver health not known: liver warnings are shown just in case."
+     ],
+     "checked_for": [
+      "with liver problems"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "PCM"
+     ],
+     "label": "Crocin"
+    }
+   ],
+   "name": "liver unknown"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 30,
+    "allergies": [],
+    "breastfeeding": true,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "female"
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether tramadol is appropriate here.",
+      "drug_labels": [
+       "Tramadol"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Lactation",
+        "record_id": "MED-RT CI_with D007774",
+        "url": null
+       }
+      ],
+      "id": "context:breastfeeding:TRA:1",
+      "ingredient_ids": [
+       "TRA"
+      ],
+      "ingredients": [
+       "tramadol"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Lactation.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Tramadol is listed as not suitable while breastfeeding.",
+      "title": "Tramadol: listed as not suitable while breastfeeding",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [
+      "while breastfeeding"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "TRA"
+     ],
+     "label": "Tramadol"
+    }
+   ],
+   "name": "breastfeeding"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 4,
+    "allergies": [],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": "male"
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether tramadol is appropriate here.",
+      "drug_labels": [
+       "Tramadol"
+      ],
+      "evidence": [
+       {
+        "dataset": "medrt",
+        "dataset_name": "MED-RT",
+        "dataset_version": null,
+        "quote": "Listed as contraindicated in: Child",
+        "record_id": "MED-RT CI_with D002648",
+        "url": null
+       }
+      ],
+      "id": "context:age:2-12:TRA:1",
+      "ingredient_ids": [
+       "TRA"
+      ],
+      "ingredients": [
+       "tramadol"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "MED-RT contraindication: Listed as contraindicated in: Child.",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "contraindicated",
+      "simple": "Tramadol is listed as not suitable for children.",
+      "title": "Tramadol: listed as not suitable for children",
+      "type": "context"
+     }
+    ],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [
+      "for children",
+      "for young children"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "TRA"
+     ],
+     "label": "Tramadol"
+    }
+   ],
+   "name": "child"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 40,
+    "allergies": [
+     {
+      "ingredients": [
+       "IB",
+       "PCM"
+      ],
+      "label": "Combiflam"
+     }
+    ],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": null
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming the allergy and this medicine with the prescriber before it is given or dispensed.",
+      "drug_labels": [
+       "Brufen"
+      ],
+      "evidence": [
+       {
+        "dataset": "rules",
+        "dataset_name": "PrescripTrace rule table (rules.yaml)",
+        "dataset_version": "v2",
+        "quote": null,
+        "record_id": "ALLERGY_INGREDIENT",
+        "url": null
+       }
+      ],
+      "id": "allergy:ALLERGY_INGREDIENT:IB:1",
+      "ingredient_ids": [
+       "IB"
+      ],
+      "ingredients": [
+       "ibuprofen"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "Documented allergy to Combiflam; Brufen contains ibuprofen.",
+      "provenance": "rule",
+      "related": [],
+      "related_rules": [],
+      "rule_id": "ALLERGY_INGREDIENT",
+      "severity": "contraindicated",
+      "simple": "You noted an allergy to Combiflam. Brufen contains ibuprofen, the same medicine.",
+      "title": "Allergy noted: Brufen contains ibuprofen",
+      "type": "allergy"
+     }
+    ],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [
+      "against the allergies entered"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "IB"
+     ],
+     "label": "Brufen"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "MET"
+     ],
+     "label": "Metformin"
+    }
+   ],
+   "name": "allergy same ingredient"
+  },
+  {
+   "context": {
+    "age_group": null,
+    "age_years": 40,
+    "allergies": [
+     {
+      "ingredients": [
+       "IB"
+      ],
+      "label": "Brufen"
+     }
+    ],
+    "breastfeeding": false,
+    "conditions": [],
+    "creatinine_mg_dl": null,
+    "hepatic": false,
+    "kidney": null,
+    "liver": null,
+    "pregnancy": null,
+    "pregnant": false,
+    "renal": false,
+    "sex": null
+   },
+   "expected": {
+    "findings": [
+     {
+      "confidence": "high",
+      "consider": "Consider confirming with the prescriber whether this allergy applies to aceclofenac.",
+      "drug_labels": [
+       "Zerodol-P"
+      ],
+      "evidence": [
+       {
+        "dataset": "atc",
+        "dataset_name": "atc",
+        "dataset_version": null,
+        "quote": null,
+        "record_id": "ATC M01AB (M01AB): aceclofenac",
+        "url": null
+       },
+       {
+        "dataset": "rxclass_fdaspl",
+        "dataset_name": "rxclass_fdaspl",
+        "dataset_version": null,
+        "quote": null,
+        "record_id": "EPC N521066 (Nonsteroidal Anti-inflammatory Drug): ibuprofen",
+        "url": null
+       },
+       {
+        "dataset": "atc",
+        "dataset_name": "atc",
+        "dataset_version": null,
+        "quote": null,
+        "record_id": "ATC M01AE (M01AE): ibuprofen",
+        "url": null
+       },
+       {
+        "dataset": "rules",
+        "dataset_name": "PrescripTrace rule table (rules.yaml)",
+        "dataset_version": "v2",
+        "quote": null,
+        "record_id": "ALLERGY_GROUP",
+        "url": null
+       }
+      ],
+      "id": "allergy:ALLERGY_GROUP:ACE:1",
+      "ingredient_ids": [
+       "ACE"
+      ],
+      "ingredients": [
+       "aceclofenac"
+      ],
+      "medicines": [
+       "1"
+      ],
+      "professional": "Possible cross-sensitivity: aceclofenac and Brufen are both NSAID pain relievers.",
+      "provenance": "rule",
+      "related": [],
+      "related_rules": [],
+      "rule_id": "ALLERGY_GROUP",
+      "severity": "major",
+      "simple": "You noted an allergy to Brufen. Zerodol-P contains aceclofenac, which is also one of the NSAID pain relievers. People allergic to one medicine in this group can react to others in it.",
+      "title": "Allergy noted: Zerodol-P is in the same group as Brufen",
+      "type": "allergy"
+     },
+     {
+      "confidence": "high",
+      "consider": "Consider checking with the prescriber whether monitoring or spacing the doses is needed.",
+      "drug_labels": [
+       "Zerodol-P",
+       "Warfarin"
+      ],
+      "evidence": [
+       {
+        "dataset": "ddinter",
+        "dataset_name": "DDInter 2.0",
+        "dataset_version": "2.0",
+        "quote": null,
+        "record_id": "ddinter:W-PCM",
+        "url": "https://x/W"
+       }
+      ],
+      "id": "interaction:PCM-W:1:2",
+      "ingredient_ids": [
+       "PCM",
+       "W"
+      ],
+      "ingredients": [
+       "acetaminophen",
+       "warfarin"
+      ],
+      "medicines": [
+       "1",
+       "2"
+      ],
+      "professional": "Moderate interaction (DDInter 2.0).",
+      "provenance": "structured",
+      "related": [],
+      "related_rules": [],
+      "rule_id": null,
+      "severity": "moderate",
+      "simple": "Taking these two together may need extra care or monitoring.",
+      "title": "Acetaminophen + Warfarin",
+      "type": "interaction"
+     }
+    ],
+    "summary": {
+     "assumptions": [],
+     "checked_for": [
+      "against the allergies entered"
+     ],
+     "egfr": null,
+     "egfr_note": null
+    }
+   },
+   "medicines": [
+    {
+     "id": "1",
+     "ingredients": [
+      "ACE",
+      "PCM"
+     ],
+     "label": "Zerodol-P"
+    },
+    {
+     "id": "2",
+     "ingredients": [
+      "W"
+     ],
+     "label": "Warfarin"
+    }
+   ],
+   "name": "allergy same group"
+  }
+ ]
 }

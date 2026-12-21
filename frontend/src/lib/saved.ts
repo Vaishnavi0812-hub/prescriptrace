@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import type { CheckResponse, PatientContext } from "./api";
 import type { Med } from "./medications";
+import { apiContext } from "./patient";
 
 /**
  * Saved checks: OPT-IN, kept only in this browser (localStorage), never sent anywhere.
@@ -79,8 +80,10 @@ export const deleteAllSaved = (): void => void write([]);
 export function findSame(meds: Med[], context: PatientContext): SavedCheck | undefined {
   const sig = (ms: Med[], c: PatientContext) =>
     JSON.stringify([
-      ms.map((m) => `${m.picked?.ingredients.join("+")}@${m.batch}`).sort(),
+      ms.map((m) => `${m.picked?.ingredients.join("+")}@${m.batch}${m.existing ? "*" : ""}`).sort(),
       [c.age_group, c.pregnant, c.renal, c.hepatic],
+      apiContext(c),
+      (c.allergies ?? []).map((a) => a.ingredients.join("+")).sort(),
     ]);
   const target = sig(meds.filter((m) => m.picked), context);
   return cache.find((c) => sig(c.meds, c.context) === target);
